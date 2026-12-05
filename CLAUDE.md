@@ -53,6 +53,12 @@ For example:
 </style
 ```
 
+## Modern Web Guidance
+
+Use the `modern-web-guidance` skill in `.claude/skills/` for custom CSS, browser APIs, accessibility, performance, and security. Its guides are written for plain HTML, CSS, and JavaScript, and often suggest native elements, such as `<dialog>`, popovers, and native form controls.
+
+Build UI components with Vuetify. If a native element or a custom component would suit something better than Vuetify does, ask before using it.
+
 ## Testing Preferences
 
 * Use Vitest for unit testing.
