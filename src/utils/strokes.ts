@@ -56,6 +56,49 @@ function distanceToSegment([px, py]: readonly number[], [ax, ay]: readonly numbe
 }
 
 /**
+ * How far each point strays in Ramer–Douglas–Peucker: the greatest tolerance at which simplifying still keeps it.
+ * Where the algorithm splits a line does not depend on the tolerance, only where it stops, so one pass serves
+ * every tolerance. A point's own distance is capped by the line it splits, since that line must be split first.
+ * The ends are always kept. Ranges are tracked by index on a stack, so long strokes need no copying or recursion.
+ */
+function pointSignificance(points: readonly StrokePoint[]): number[] {
+  const last = points.length - 1;
+  const significance = new Array<number>(points.length).fill(0);
+  significance[0] = Infinity;
+  significance[last] = Infinity;
+  const ranges: [start: number, end: number, cap: number][] = [[0, last, Infinity]];
+
+  while (ranges.length > 0) {
+    const [start, end, cap] = ranges.pop()!;
+    let furthest = -1;
+    let furthestDistance = 0;
+
+    for (let i = start + 1; i < end; i++) {
+      const distance = distanceToSegment(points[i], points[start], points[end]);
+
+      if (distance > furthestDistance) {
+        furthest = i;
+        furthestDistance = distance;
+      }
+    }
+
+    if (furthest === -1) {
+      continue;
+    }
+
+    const split = Math.min(furthestDistance, cap);
+    significance[furthest] = split;
+    ranges.push([start, furthest, split], [furthest, end, split]);
+  }
+
+  return significance;
+}
+
+function keepSignificant(points: readonly StrokePoint[], significance: readonly number[], tolerance: number): StrokePoint[] {
+  return points.filter((_, i) => significance[i] > tolerance);
+}
+
+/**
  * Drops points that barely change the line's shape (Ramer–Douglas–Peucker), keeping every point that strays
  * more than `tolerance` sketch units from the simplified line. The ends are always kept.
  */
@@ -64,27 +107,7 @@ export function simplifyPoints(points: readonly StrokePoint[], tolerance: number
     return [...points];
   }
 
-  const last = points.length - 1;
-  let furthest = 0;
-  let furthestDistance = 0;
-
-  for (let i = 1; i < last; i++) {
-    const distance = distanceToSegment(points[i], points[0], points[last]);
-
-    if (distance > furthestDistance) {
-      furthest = i;
-      furthestDistance = distance;
-    }
-  }
-
-  if (furthestDistance <= tolerance) {
-    return [points[0], points[last]];
-  }
-
-  return [
-    ...simplifyPoints(points.slice(0, furthest + 1), tolerance).slice(0, -1),
-    ...simplifyPoints(points.slice(furthest), tolerance),
-  ];
+  return keepSignificant(points, pointSignificance(points), tolerance);
 }
 
 /** Whether a point is within `radius` sketch units of the stroke's line, as the eraser needs. */
@@ -128,12 +151,17 @@ export function fitPoints(points: readonly StrokePoint[], maxLength: number): St
     return [...points];
   }
 
+  if (points.length <= 2) {
+    return [...points];
+  }
+
+  const significance = pointSignificance(points);
   let tolerance = 0.5;
-  let fitted = simplifyPoints(points, tolerance);
+  let fitted = keepSignificant(points, significance, tolerance);
 
   while (encodePoints(fitted).length > maxLength && fitted.length > 2) {
     tolerance *= 2;
-    fitted = simplifyPoints(points, tolerance);
+    fitted = keepSignificant(points, significance, tolerance);
   }
 
   return fitted;
