@@ -9,15 +9,12 @@ A whiteboard app for jotting down notes in colored markers, with each user's boa
 ## Features
 
 - **Marker colors**: write in black, blue, red, green, purple or orange, picked from a marker tray, or in any color with the RGB marker, which remembers your color.
+- **Sketching**: switch the tray to Sketch to draw over the writing with a mouse, finger or pen, with pen pressure, an eraser, and undo and redo. Sketches stay on the words they mark on any screen.
 - **Full screen**: give the board and marker tray the whole screen.
 - **Auto-save**: changes save as you write, with a save status on the board.
 - **Board collection**: a searchable, sortable grid of your boards, with previews of what is written on each. Rename and delete from the grid or the board.
 - **Light and dark themes**: follows the system setting until you pick one.
 - **Demo mode**: try the app without signing in, from the login page or the `/demo` link. New visitors start with sample boards.
-
-## On the Horizon
-
-- **Sketching**: drawing on the boards with a mouse or by touch, alongside the writing ([#20](https://github.com/Valiance-Studios/vue-whiteboard-app/issues/20)).
 
 ## Engineering Highlights
 

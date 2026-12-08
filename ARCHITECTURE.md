@@ -51,6 +51,8 @@ flowchart LR
 - Vuetify 4 (UI component library)
 - Vue Router 5 (multi-view navigation)
 - Tiptap 3 (the board's rich-text editor, used only for marker colors)
+- perfect-freehand (MIT), which turns sketch strokes into pressure-shaped marker lines
+- Caveat Brush (`@fontsource/caveat-brush`, SIL Open Font License), the bundled marker font
 - Pinia 4 (state management, using Options-style stores)
 - Firebase Authentication (Google sign-in), Firestore (cloud database), App Check and Hosting
 - Vite (build tooling): a single app, with no monorepo or workspace, since no backend services are planned
@@ -68,10 +70,13 @@ Every diagram in this file, and what it depends on. A change to these sources up
 | Sign-in sequence | [Sign-In and the Access Check](#sign-in-and-the-access-check) | `src/stores/auth.ts`, `src/firebase/access.ts`, `src/views/LoginView.vue` |
 | Session states | [Session Lifecycle](#session-lifecycle) | `src/stores/auth.ts`, `src/demo/DemoProfileStorage.ts`, `src/types/session.ts` |
 | Repository classes | [Data Access](#data-access) | `src/repositories/`, the data actions in `src/stores/boards.ts` and `src/stores/settings.ts` |
-| Firestore entities | [Data Model](#data-model) | `src/repositories/FirestoreBoardRepository.ts`, `src/repositories/FirestoreUserSettingsRepository.ts`, `src/firebase/access.ts`, `firestore.rules` |
+| Firestore entities | [Data Model](#data-model) | `src/repositories/FirestoreBoardRepository.ts`, `src/repositories/FirestoreSketchRepository.ts`, `src/repositories/FirestoreUserSettingsRepository.ts`, `src/firebase/access.ts`, `firestore.rules` |
 | Request checks | [Security](#security) | `firestore.rules`, `src/firebase/appCheck.ts`, App Check enforcement |
 | Writing conversions | [Board Editing and Saving](#board-editing-and-saving) | `src/editor/`, `src/utils/inks.ts`, `src/types/board.ts` |
 | Save sequence | [Board Editing and Saving](#board-editing-and-saving) | `src/views/BoardView.vue`, `src/components/WhiteboardSheet.vue`, `saveBoardWriting` |
+| Sketched layout | [Sketching](#sketching) | The layout styles in `src/components/WhiteboardSheet.vue`, `BOARD_SURFACE_WIDTH`, `src/components/SketchLayer.vue` |
+| Sketch input | [Sketching](#sketching) | `src/components/SketchLayer.vue`, `src/sketch/`, `src/components/MarkerTray.vue` |
+| Stroke saving | [Sketching](#sketching) | `onSketch`, `onStroking` and the stroke queue in `src/views/BoardView.vue`, the `stroking` event in `src/components/SketchLayer.vue`, `SketchRepository`, `src/stores/boards.ts` |
 | Commands and backends | [Environments and Delivery](#environments-and-delivery) | `package.json` scripts, `.env.*`, `playwright.config.ts`, `vitest*.config.ts`, `scripts/with-emulators.ts` |
 | Deploy pipeline | [Environments and Delivery](#environments-and-delivery) | `firebase.json`, `.firebaserc`, deploy scripts, `scripts/check-firebase-config.ts` |
 
@@ -87,10 +92,11 @@ flowchart TD
     views["views/<br/>Login, BoardCollection, Board"]
     components["components/<br/>sheet, tray, cards, dialogs"]
     editor["editor/<br/>Tiptap extensions and conversion"]
+    sketch["sketch/<br/>sketch history, touch panning"]
     authStore["stores/auth<br/>session, access check, demo entry"]
     boardsStore["stores/boards<br/>loaded boards, search, sort"]
     settingsStore["stores/settings<br/>theme, RGB marker color"]
-    repos["repositories/<br/>board and settings storage,<br/>one factory for each"]
+    repos["repositories/<br/>board, sketch and settings storage,<br/>one factory for each"]
     demo["demo/<br/>profile storage, sample boards"]
     fb["firebase/<br/>app, auth, db, App Check, access"]
     shared["types/, constants/, utils/, theme/<br/>shared by every layer"]
@@ -107,6 +113,7 @@ flowchart TD
     views --> boardsStore
     views --> settingsStore
     components --> editor
+    components --> sketch
     boardsStore --> authStore
     boardsStore --> repos
     settingsStore --> authStore
@@ -229,6 +236,22 @@ classDiagram
         <<factory>>
         +createBoardRepository(session) BoardRepository
     }
+    class SketchRepository {
+        <<interface>>
+        +list(boardId) Stroke[]
+        +add(boardId, stroke)
+        +remove(boardId, strokeId)
+    }
+    class FirestoreSketchRepository {
+        +constructor(db, uid)
+    }
+    class LocalStorageSketchRepository {
+        +constructor(storage)
+    }
+    class createSketchRepository {
+        <<factory>>
+        +createSketchRepository(session) SketchRepository
+    }
     class useBoardsStore {
         <<Pinia store>>
         +boards
@@ -238,9 +261,12 @@ classDiagram
         +load()
         +getBoard(id)
         +createBoard(input)
-        +saveBoardWriting(id, writing)
+        +saveBoardWriting(id, changes)
         +renameBoard(id, title)
         +deleteBoard(id)
+        +getStrokes(boardId)
+        +addStroke(boardId, stroke)
+        +removeStroke(boardId, strokeId)
     }
 
     BoardRepository <|.. FirestoreBoardRepository
@@ -248,6 +274,11 @@ classDiagram
     createBoardRepository ..> FirestoreBoardRepository: Google session
     createBoardRepository ..> LocalStorageBoardRepository: demo session
     useBoardsStore ..> createBoardRepository: one per call
+    SketchRepository <|.. FirestoreSketchRepository
+    SketchRepository <|.. LocalStorageSketchRepository
+    createSketchRepository ..> FirestoreSketchRepository: Google session
+    createSketchRepository ..> LocalStorageSketchRepository: demo session
+    useBoardsStore ..> createSketchRepository: one per call
 ```
 
 Settings follow the same pattern, with one difference: there is also a browser implementation for having no session at all, since the theme toggle is on the login page too.
@@ -288,6 +319,7 @@ classDiagram
 - **`BoardRepository`** (`src/repositories/BoardRepository.ts`): storage interface scoped to one user, so callers never pass an owner. `get` returns `null` for a missing board or another user's board; unlike it, the writes reject for a missing or someone else's board, so the view can report the failure. `rename` trims the title and re-stamps `updatedAt`; a Firestore rename is an ordinary update, so the rules check the title and the write interval as for any update.
 - **`FirestoreBoardRepository`**: maps Firestore documents to the domain `Board` and applies the owner filter required by the rules.
 - **`LocalStorageBoardRepository`**: demo mode's implementation (see [Demo Mode](#demo-mode)).
+- **`SketchRepository`**: a board's strokes, with the same per-session pattern (`createSketchRepository`). Strokes are only listed, added and removed. `FirestoreBoardRepository.delete` deletes a board's strokes first, and `LocalStorageBoardRepository.delete` its demo strokes, so none are left under a missing board.
 - **`createBoardRepository(session)`** (`src/repositories/index.ts`): the single place that picks an implementation for a session. Callers build a repository per use instead of keeping one, so it always matches the current session and no cache has to be invalidated on sign-in or sign-out. Implementations must therefore be **cheap to construct and hold no state between calls**: `FirestoreBoardRepository` is just a uid alongside the shared `db` singleton, and `LocalStorageBoardRepository` reads and writes `localStorage` on each call rather than caching boards in a field.
 - **`useBoardsStore`** (Pinia): holds all loaded boards, the search term, the sort (`BoardSort`, kept only in memory, so a reload restores the default), and loading/error state; the `visibleBoards` getter applies the search, then the sort through `sortBoards` (`src/utils/boardSort.ts`): by title, created date or last updated, ascending or descending, defaulting to the most recently updated first, with ties ordered by title. It obtains a repository for the current session per call and discards a load that finishes after the session changed. `renameBoard` and `deleteBoard` update the loaded list only after the repository succeeds; `renameBoard` also re-stamps the loaded board's `updatedAt` with the local time, so it moves to the front. `saveBoardWriting(id, writing)`, `renameBoard` and `deleteBoard` let errors propagate, because the views own the save status and dialogs rather than the store.
 - **`useSettingsStore`** (Pinia): the theme choice and the RGB marker's color. `App.vue` calls `load()` whenever the session changes, and applies `themeChoice` to Vuetify. A failed load or save is only logged: a preference still applies for this visit. A session with no saved theme keeps the current one, and with no saved color goes back to the default. A load does not overwrite a choice made while it ran, and is discarded if the session changed.
@@ -305,6 +337,7 @@ erDiagram
     AUTH_USER ||--o| accessRequests : "document id is the uid"
     AUTH_USER |o..o| allowedUsers : "document id is the lowercase email"
     AUTH_USER ||--o| userSettings : "document id is the uid"
+    boards ||--o{ strokes : "subcollection, ownerUid is the owner"
 
     AUTH_USER {
         string uid PK
@@ -317,8 +350,17 @@ erDiagram
         string titleSearchable "lowercase title"
         string content "plain text, lines split by newline"
         string inks "optional, runs such as blue:24,#d81b60:7"
+        boolean hasSketches "optional, missing means false"
         AuditStamp createdAt "uid and time"
         AuditStamp updatedAt "uid and time"
+    }
+    strokes {
+        string id PK "client-made UUID"
+        string ownerUid
+        string ink "named marker or lowercase #rrggbb"
+        boolean pen "drawn with a pen"
+        string points "delta-encoded integers"
+        int drawnAt "epoch ms, orders the strokes"
     }
     userSettings {
         string id PK "uid"
@@ -340,7 +382,14 @@ erDiagram
 
 - `inks` holds the marker color of every character in `content`, as runs (`encodeInks`/`decodeInks` in `src/utils/inks.ts`). Boards without it, or with runs that do not fit `content`, read as the default ink (blue) for the uncovered text rather than failing. A line break takes the ink of the text before it.
 - An ink is a named marker or, for the RGB marker, the lowercase hex color it had when the text was written, so changing the marker later leaves earlier writing as it was. `isMarkerInk` checks stored inks before they reach a `style` attribute.
+- `hasSketches` says whether the board has strokes, so its collection card can show a sketch icon without reading them.
 - `AuditStamp` is `{ uid: string; time: Timestamp }`: who made the change and when.
+
+**`strokes`** (`boards/{boardId}/strokes/{strokeId}`): one document per sketch stroke. Strokes are only created and deleted, never edited; undoing an erase creates the same stroke again. They aren't kept in the board document, which would approach Firestore's 1 MiB limit, make every autosave rewrite every stroke, and make the collection page download every drawing.
+
+- `points`: the stroke's `[x, y, pressure]` points in sketch units (see [Sketching](#sketching)), encoded by `encodePoints` (`src/utils/strokes.ts`): rounded to half a unit and 1% pressure, each point after the first as a difference from the previous, comma-separated. A typical stroke is well under a kilobyte.
+- `drawnAt` orders the strokes, later on top. Listing sorts client-side, so no composite index is needed.
+- `ownerUid` lets the rules check reads and deletes without reading the board.
 
 **`userSettings`**: one document per user, created on their first change of a setting, holding only the settings they have chosen (`UserSettings` in `src/types/settings.ts`). Saves merge a single field. Demo sessions keep the same settings in `localStorage` instead (`whiteboard.theme`, `whiteboard.customMarkerColor`).
 
@@ -351,7 +400,7 @@ erDiagram
 - Written by the app (`recordAccessRequest` in `src/firebase/access.ts`) when the access check fails, before signing the user out.
 - **Best-effort**: a failed write (e.g. a retry within the minute the rules require) is logged to the console and never stops the denial. Because the client records it, someone bypassing the app is not recorded: it is a convenience list, not an audit log.
 
-**Domain types**: the application layer uses a storage-agnostic `Board` type (with `Date` instead of Firestore `Timestamp`). Conversion to and from Firestore documents happens only in the Firestore data-access layer, so no Firebase types leak into components or stores. `BoardWriting` is `{ content: string; inks: InkRun[] }` with `InkRun` `{ ink: MarkerInk; length: number }`; runs are kept normalized (covering `content` exactly, no empty runs, neighbours of different inks). `Board` extends it, and `BoardUpdateInput` is it.
+**Domain types**: the application layer uses a storage-agnostic `Board` type (with `Date` instead of Firestore `Timestamp`). Conversion to and from Firestore documents happens only in the Firestore data-access layer, so no Firebase types leak into components or stores. `BoardWriting` is `{ content: string; inks: InkRun[] }` with `InkRun` `{ ink: MarkerInk; length: number }`; runs are kept normalized (covering `content` exactly, no empty runs, neighbours of different inks). `Board` extends it with `hasSketches` and the rest, and `BoardUpdateInput` is it plus `hasSketches`. A `Stroke` (`src/types/sketch.ts`) holds its points decoded.
 
 ## Security
 
@@ -404,6 +453,8 @@ The rules are in `firestore.rules`, covered by tests in `tests/rules/`.
 - `inks`, when present, must be well-formed runs of the six named inks or lowercase hex colors, and at most 20,000 characters long (`BOARD_INKS_MAX_LENGTH`, about 1,700 to 2,000 color changes). Rules cannot check that the runs add up to the length of `content`; the client tolerates a mismatch.
 - An update must come more than 500 ms after the board's last write (`updatedAt.time`). The first edit after a board is created is exempt (detected by `updatedAt == createdAt`), so writing straight away on a new board, or leaving it right after, is never rejected.
 - Not limited: how many boards a user creates, and reads, which rules cannot rate-limit. The allowlist is the protection for both. A per-user board cap would need a counter document checked with `getAfter()` in a batched write, and is only worth adding if an allowlisted account is abused.
+
+**Strokes**: created only by an allowlisted user on a board they own (one read of the board), with exactly `ownerUid` (theirs), `ink` (a named marker or lowercase `#rrggbb`, as in `inks`), `pen` (bool), `points` (at most 20,000 characters of comma-separated integers, `STROKE_POINTS_MAX_LENGTH`) and `drawnAt` (an integer). Read and delete only by their owner; list queries must filter on `ownerUid`. Never updated. A board's `hasSketches`, when present, must be a boolean.
 
 **User settings**: `userSettings/{uid}` may be read and written only by that user, who must be allowlisted, with `themeChoice` (`light` or `dark`) and `customMarkerColor` (lowercase `#rrggbb`) as the only fields, both optional. Listing and deleting are denied. Writes are not rate-limited, since the client writes only on a toggle or on closing the color panel, the document cannot grow, and the allowlist covers abuse.
 
@@ -480,6 +531,105 @@ sequenceDiagram
 - **Joining a save**: `save()` returns the save in progress (`runningSave`) instead of returning at once when one is running, so renaming, deleting and leaving the board can all wait for it. A rename is a write like any save, so it first waits for pending writing (`flushSave`) and the 500 ms gap.
 - **Leaving the board**: pending writing is flushed by the in-component route guards (and on unmount), so navigating away never loses an edit. Closing the tab mid-pause can still lose the last keystrokes; there is no `beforeunload` prompt.
 
+### Sketching
+
+A **Text / Sketch** switch on the marker tray. In sketch mode the writing is locked (`setEditable(false)`), the tray adds **Pen**, **Eraser**, **Undo** and **Redo**, and the markers color new strokes rather than the writing. Outside sketch mode, strokes stay visible but pointers go through to the writing. `SketchLayer` is an SVG over the writing that draws the strokes and takes the pointer while sketching. `WhiteboardSheet` owns the strokes and their undo history (`SketchHistory`), and `BoardView` saves them.
+
+**Layout**: strokes have fixed positions, but writing reflows with the board's width, so a circle drawn around a word would miss it on another screen. A board with no strokes reflows as always. Once it has strokes, or while in sketch mode, the writing is laid out in a column a fixed number of characters wide, and everything in it is measured in `em`:
+
+```mermaid
+flowchart TD
+    frame["Writing area (container-type: inline-size)<br/>its width sets the text size"]
+    size["Text size: clamp(0.9375rem, 2.49cqi, 1.75rem)<br/>follows the board's width, capped on large screens,<br/>at least 15px (or the user's larger text setting) on phones"]
+    column["Writing column, 40em wide<br/>24px text on 40px lines at full size"]
+    svg["SketchLayer, over the column<br/>strokes in sketch units, 960 across (24 per em),<br/>scaled to the column's width"]
+    wraps["Every line holds the same words on every screen,<br/>and strokes stay on the words they mark"]
+    scroll["Below the minimum size the column is wider than the board<br/>and scrolls sideways inside it"]
+
+    frame --> size --> column
+    column --> svg
+    column --> wraps
+    svg --> wraps
+    size -- "at the minimum" --> scroll
+```
+
+- **One font everywhere**: the bundled Caveat Brush. System marker fonts differ by OS (Marker Felt on macOS, Segoe Print on Windows), which would wrap the same text differently. `font-size-adjust: from-font` keeps a fallback close in size while the font loads, and strokes stay hidden until it has loaded (`document.fonts.load`), so they never show over writing that will rewrap.
+- **Phones**: at the 15px floor the column is about 600px wide, so a phone upright shows a little over half a line and scrolls sideways; on its side, most of a line. Browser zoom and OS text size enlarge the text and widen the column without changing where lines wrap.
+- **Why not scale with a transform**: an earlier version (PR #17) laid the column out at 960 px and scaled it with a CSS transform. That shrank phone text to about 8px, and needed `ResizeObserver`s to keep the scale and height in step.
+- **Turning sketching on** switches a board to this layout before the first stroke, so strokes are always drawn on the layout they will be shown on. Undoing every stroke and going back to text reflows the board again.
+
+**Input**: Pointer Events, so mouse, finger and pen share one code path; coalesced events fill in fast movement.
+
+```mermaid
+flowchart TD
+    down["pointerdown on SketchLayer, in sketch mode"]
+    busy{"A pen or mouse already<br/>drawing or erasing?"}
+    ignore["Ignore it, so a palm cannot<br/>scroll the board under the stroke"]
+    kind{"Pointer type"}
+    takeover["Stop tracking fingers already down;<br/>drop a finger's stroke or erasing in progress"]
+    finger{"Two fingers down,<br/>or a pen used already?"}
+    tool{"Tool"}
+    pan["Scroll the board: the fingers' midpoint moves it<br/>(TouchPan, pan event, scrollLeft and scrollTop)"]
+    pen["Draw a stroke in the marker in hand,<br/>pressure from the pen, or simulated from speed"]
+    erase["Erase every whole stroke within 10 units"]
+    done["On release: simplify the stroke (fitPoints),<br/>record it in SketchHistory, emit sketch(changes)"]
+
+    down --> busy
+    busy -- "yes" --> ignore
+    busy -- "no" --> kind
+    kind -- "touch" --> finger
+    kind -- "pen" --> takeover --> tool
+    kind -- "mouse" --> tool
+    finger -- "yes: cancel any stroke started" --> pan
+    finger -- "no" --> tool
+    tool -- "pen" --> pen --> done
+    tool -- "eraser" --> erase --> done
+```
+
+- **Palm rejection**: once a pen has been used, the pen draws and fingers only scroll. Fingers that land while a pen draws are ignored, and a pen coming down while a finger draws takes over, dropping what the finger did, since it was most likely the hand holding the pen.
+- **iPadOS gestures**: in sketch mode the layer has `touch-action: none`, and cancels `touchstart` and `touchmove` (non-passive listeners added in `mounted`, since Vue's are passive), so the browser's gestures never see a touch. Otherwise iPadOS reads a palm beside the pen as a pinch and cancels the stroke, or takes a quick second stroke as a double tap. The board also turns off text selection and the press-and-hold callout (`whiteboard-sheet--sketching`), so a press is not read as selecting the writing under the sketch. This follows the notepad's sketch pad in `plain-html-toolbox`. The page cannot be pinch-zoomed while sketching; one finger draws, and two scroll the board. Mouse wheels and trackpads scroll it natively. The scroll container has `overscroll-behavior: contain`, and `scroll-axis-lock: none` where supported, so scrolling diagonally is not locked to one axis.
+- **Lines**: `perfect-freehand` shapes each stroke into an outline, filled as an SVG path; a pen's pressure varies the width. A finished stroke is saved exactly as drawn, so it keeps the shape it had while drawing; only a very long scribble is simplified (Ramer–Douglas–Peucker, `fitPoints`), harder and harder until it fits the rules' 20,000-character cap. Simplifying every stroke made them visibly change when the pen lifted: `perfect-freehand` draws sparse points differently, and the simplification ignores pressure.
+- **Eraser and undo**: the eraser removes whole strokes, and one eraser gesture is one undoable step. `SketchHistory` covers drawing and erasing for the current visit, separately from the editor's text undo; undoing an erase adds the same strokes back. Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z, Cmd on macOS) undo and redo in sketch mode, except in a text field.
+- **Tray as a toolbar**: the tray is one `role="toolbar"` tab stop, and the arrow keys, Home and End move between its buttons. Browsers with `focusgroup` do this natively; `installRovingFocus` (`src/utils/rovingFocus.ts`) does it elsewhere.
+
+**Saving strokes**: strokes are their own documents, so they save separately from the writing, and the board's 500 ms write gap does not apply to them. They save once sketching pauses: 2 seconds (`SKETCH_SAVE_DEBOUNCE_MS`) after the last change, and never while a stroke or eraser sweep is under way, so saving does not compete with drawing. `SketchLayer` reports each stroke's start and end (`stroking`), and `BoardView` holds the save while one runs.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Sheet as WhiteboardSheet
+    participant View as BoardView
+    participant Store as boards store
+    participant Repo as SketchRepository
+
+    User->>Sheet: Puts the pen down
+    Sheet->>View: stroking(true)
+    View->>View: Hold off saving (cancel saveSketchLater)
+    User->>Sheet: Lifts it, having drawn or erased<br/>(or undoes or redoes, with no stroking)
+    Sheet->>View: sketch(changes, strokeCount)
+    View->>View: Queue the changes, dropping a waiting add<br/>when its stroke is removed before it saves
+    View->>View: hasSketches = strokeCount > 0
+    Sheet->>View: stroking(false)
+    View->>View: saveSketchLater: wait 2 s with the pen up,<br/>restarting on the next change
+
+    Note over View: After the pause, save the board's hasSketches<br/>with the writing (save), and the queue (saveStrokes)
+
+    loop Until the queue is empty
+        View->>Store: addStroke or removeStroke
+        Store->>Repo: add(boardId, stroke) or remove(boardId, strokeId)
+
+        alt Acknowledged
+            Repo-->>View: Resolved, the change leaves the queue
+        else Rejected
+            Repo-->>View: Error, "Could not save your sketch." with Retry,<br/>the change stays first in the queue
+        end
+    end
+```
+
+- Changes save **in order, one at a time**, since an undo can remove and re-add the same stroke.
+- Strokes share the save status, and are flushed with the writing (`flushSave`) before leaving, renaming or deleting the board.
+- **Collection cards** show a sketch icon for `hasSketches`. The preview stays text-only, since drawing it would need every board's strokes, a read each.
+
 ## Demo Mode
 
 Visitors can use the app without an account, with their boards kept in this browser's `localStorage`. Everything after the login page works the same as for a Google account; the views do not know which kind of session they are in.
@@ -490,6 +640,7 @@ Visitors can use the app without an account, with their boards kept in this brow
 - **Profile** (`DemoProfileStorage`, key `whiteboard.demo.profile`): `{displayName, active}`. `active` is what keeps a demo session across reloads: `init()` resumes it before Firebase reports its (empty) auth state, and Firebase reporting no user does not end a demo session. Signing out clears `active` but keeps the name and the boards, which is how the next visit skips the name prompt. An unreadable profile counts as none.
 - **Boards** (`LocalStorageBoardRepository`, key `whiteboard.demo.boards`): a JSON array of boards, dates as ISO strings and inks as runs, re-normalized on read. Methods are `async`, so a storage error such as a full quota (browsers allow roughly 5 MB per origin) rejects and shows as a failed save. There are no Firestore rules here; the views' own limits (title length, content length) still apply. Like the rules, the repository rejects a blank title in `create` and `rename`, so both implementations agree on it.
 - **Sample boards** (`SAMPLE_BOARDS` in `src/demo/sampleBoards.ts`, written as inked pieces of text and joined with `writingFromSegments`): `createBoardRepository` passes them to `LocalStorageBoardRepository` as seed boards. When the boards key is missing, the first read writes them (so their ids stay fixed from then on). Deleting every board stores `[]`, so they do not come back; `clearDemoBoards` removes the key, so someone new starting in the same browser gets them again.
+- **Strokes** (`LocalStorageSketchRepository`, one key per board, `whiteboard.demo.strokes.<boardId>`): each board's strokes, with points encoded as in Firestore, so saving a stroke does not rewrite every board. Deleting a demo board deletes its strokes, and "Not you?" deletes every board's strokes along with the boards.
 - **Not covered**: a demo visitor cannot carry their boards into a Google account, and clearing site data deletes them. Demo writes still wait out the 500 ms save interval meant for Firestore, which is harmless.
 
 ## Environments and Delivery
@@ -536,20 +687,24 @@ flowchart TD
 
 ## Project Status
 
-Last updated 2026-11-11.
+Last updated 2026-12-07.
 
 **Next**
 
-- Nothing scheduled; see Later.
+- Sketch mode (issue #20) is built on `feature/sketching`, replacing PRs #17 and #19. It has been tried on an M1 iPad Air with an Apple Pencil. Before merging: try it on a phone (finger drawing, two-finger scrolling), then deploy the app and the strokes rules together (`npm run deploy`), since the app cannot save strokes under the old rules.
+- Move the toolchain to Vite+ (Oxfmt, Oxlint, `vp test`), keeping ESLint for Vue files only: issue #47.
 
 **Later**
 
-- Sketch mode with mouse, touch and pen, as a stretch goal (listed under "On the Horizon" in the README and About dialog): tracked in GitHub issue #20, with the work in PRs #17 (fixed board layout) and #19 (sketch mode). On hold because the fixed layout makes the writing too small on phones; #20 lists the options.
+- From the Modern Web Guidance skill: announce board sorting to screen readers (#42), follow the OS text-size setting (#43), make the app installable (#44), security headers on Hosting (#45), and a card-to-board view transition (#46).
+- Sketch mode follow-ups, if wanted: a sketch preview on collection cards, erasing parts of strokes, one undo for text and sketches together.
 - A production Firebase project, if wanted: another alias in `.firebaserc`, filling in `.env.production`, and `production`-mode deploy scripts (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
 **Done**
 
 *Boards*
+
+- Sketch mode: a Text/Sketch switch on the tray, with pen, eraser, undo and redo; mouse, finger and pen input with pen pressure and palm rejection; strokes saved one document each in a `strokes` subcollection (or `localStorage` in demo mode); a sketch icon on collection cards. Sketched boards lay their writing out in an em-based column that wraps identically on every screen. The marker font is bundled (Caveat Brush).
 
 - Board data layer (`BoardRepository`) and the boards store.
 - Board Collection View: in-memory substring search, board grid, create dialog, empty and error states, whiteboard-style cards and a board count. Boards are listed most recently updated first by default, and a sort button beside the search sorts them by title, created date or last updated, in either order (kept until the page reloads).
