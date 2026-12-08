@@ -14,9 +14,7 @@
           class="pa-6 text-center"
           elevation="4"
         >
-          <v-card-title class="text-h5">
-            Welcome
-          </v-card-title>
+          <v-card-title class="text-h5"> Welcome </v-card-title>
           <v-card-subtitle>Sign in to access your boards</v-card-subtitle>
 
           <v-card-text>
@@ -54,9 +52,7 @@
               Sign in with Google
             </v-btn>
 
-            <div class="login-divider my-4 text-body-2 text-medium-emphasis">
-              or
-            </div>
+            <div class="login-divider my-4 text-body-2 text-medium-emphasis">or</div>
 
             <v-btn
               block

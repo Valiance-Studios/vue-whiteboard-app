@@ -1,6 +1,6 @@
 import type {Stroke} from '@/types/sketch';
 
-import {beforeEach, describe, expect, it} from 'vitest';
+import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import {clearDemoBoards, LocalStorageBoardRepository} from '@/repositories/LocalStorageBoardRepository';
 import {LocalStorageSketchRepository} from '@/repositories/LocalStorageSketchRepository';
 
@@ -9,7 +9,16 @@ function repository(): LocalStorageSketchRepository {
 }
 
 function stroke(id: string, drawnAt: number): Stroke {
-  return {id, ink: 'green', pen: true, points: [[10, 20, 0.5], [30, 40, 0.75]], drawnAt};
+  return {
+    id,
+    ink: 'green',
+    pen: true,
+    points: [
+      [10, 20, 0.5],
+      [30, 40, 0.75],
+    ],
+    drawnAt,
+  };
 }
 
 describe('LocalStorageSketchRepository', () => {
@@ -17,7 +26,7 @@ describe('LocalStorageSketchRepository', () => {
     localStorage.clear();
   });
 
-  it('keeps a board\'s strokes, oldest first, across instances', async () => {
+  it("keeps a board's strokes, oldest first, across instances", async () => {
     await repository().add('b1', stroke('later', 2));
     await repository().add('b1', stroke('earlier', 1));
 
@@ -27,7 +36,7 @@ describe('LocalStorageSketchRepository', () => {
     expect(strokes[0]).toEqual(stroke('earlier', 1));
   });
 
-  it('keeps each board\'s strokes apart', async () => {
+  it("keeps each board's strokes apart", async () => {
     await repository().add('b1', stroke('a', 1));
 
     await expect(repository().list('b2')).resolves.toEqual([]);
@@ -51,7 +60,7 @@ describe('LocalStorageSketchRepository', () => {
     await expect(repository().list('b1')).resolves.toHaveLength(1);
   });
 
-  it('deletes a board\'s strokes along with the board', async () => {
+  it("deletes a board's strokes along with the board", async () => {
     const boards = new LocalStorageBoardRepository(localStorage, 'demo');
     const id = await boards.create({title: 'Sketchy'});
     await repository().add(id, stroke('a', 1));
@@ -61,7 +70,7 @@ describe('LocalStorageSketchRepository', () => {
     await expect(repository().list(id)).resolves.toEqual([]);
   });
 
-  it('deletes every board\'s strokes when someone new starts demo mode', async () => {
+  it("deletes every board's strokes when someone new starts demo mode", async () => {
     await repository().add('b1', stroke('a', 1));
     await repository().add('b2', stroke('b', 1));
     localStorage.setItem('whiteboard.theme', 'dark');

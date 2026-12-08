@@ -44,9 +44,9 @@ Never put real secrets in `VITE_` variables; they end up in the bundle.
 
 ## Testing
 
-CI (`.github/workflows/ci.yml`) runs all of these, with `npm run lint`, `npm run type-check` and `npm run build`, on every pull request and push to `main`; when a run fails, its Playwright report is attached to the run as an artifact. Run them locally before opening a pull request too.
+CI (`.github/workflows/ci.yml`) runs all of these, with `npm run check`, `npm run type-check` and `npm run build`, on every pull request and push to `main`; when a run fails, its Playwright report is attached to the run as an artifact. Run them locally before opening a pull request too.
 
-- **Unit tests** (Vitest, jsdom): under `tests/unit/`, mirroring `src/`. `tests/unit/editor/` drives a real Tiptap editor in jsdom; jsdom has no `ClipboardEvent`, so the paste test dispatches the transaction ProseMirror's paste handler would.
+- **Unit tests** (Vitest through `vp test`, jsdom; `npm run test:unit`, configured in `vite.config.ts`): under `tests/unit/`, mirroring `src/`. `tests/unit/editor/` drives a real Tiptap editor in jsdom; jsdom has no `ClipboardEvent`, so the paste test dispatches the transaction ProseMirror's paste handler would.
 - `tsconfig.vitest.json` inherits the app's `lib` (ES2022 + DOM). The create-vue template's `"lib": []` relied on `jsdom` types this project does not install, which left code under `src/` without ES2022 or DOM types when type-checked for tests.
 - **Emulator tests** (Vitest + `@firebase/rules-unit-testing`, `npm run test:emulator`): run in Node against the Firestore emulator with rules enforced. These run against `(default)` rather than the named database, because `@firebase/rules-unit-testing` cannot target a named one. That is harmless: the suite uploads `firestore.rules` to the emulator itself, so it tests the same rules file that is deployed. Dev and the E2E tests do use the named database, so the `getFirestore(app, id)` path is covered.
   - `tests/rules/`: security rules.
@@ -55,9 +55,17 @@ CI (`.github/workflows/ci.yml`) runs all of these, with `npm run lint`, `npm run
   - `tests/e2e/support/auth.ts` signs in through the Auth emulator's Google popup with a unique user per test, so tests are isolated without clearing data. `signIn` first allowlists the user with `allowEmail` from `scripts/emulator-admin.ts`, which bypasses the rules; `submitSignIn` goes through the popup without doing so, for testing denied access. A `TestUser` with a `photoUrl` fills the popup's "Profile photo URL" field (`tests/e2e/app-bar.spec.ts` covers the avatar's photo and initial).
   - The board is a `contenteditable`, not a textarea, so `tests/e2e/support/boards.ts` writes with `writeOnBoard` (select all, then type line by line) and reads lines with `boardLines` (one `<p>` each) and colors with `inkedText(page, ink)`.
 
-## Linting
+## Formatting and Linting
 
-ESLint (flat config, `eslint.config.js`) with `typescript-eslint`, `eslint-plugin-vue` (`flat/recommended`), and `@stylistic` (semicolons, single quotes, 1tbs braces, always-parenthesized arrow params, no spaces inside object braces). Run `npm run lint` / `npm run lint:fix`.
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Formatting and lint together (`vp check`, then ESLint on Vue components), as CI runs them. |
+| `npm run fmt` / `fmt:check` | Oxfmt over the whole repository, except Markdown and the vendored skill. |
+| `npm run lint` / `lint:fix` | Oxlint over the whole repository, then ESLint on Vue components (`lint:vue` runs only the latter). |
+
+- **Oxfmt** (`fmt` in `vite.config.ts`): single quotes, semicolons, no spaces inside braces, 120 columns, and one attribute per line in templates. Markdown is left as written, since its tables are unpadded by hand.
+- **Oxlint** (`lint` in `vite.config.ts`): the `correctness` category of its `eslint`, `oxc`, `typescript` and `unicorn` plugins, type-aware, plus the script rules in `lint-rules.ts` (`curly`, `no-unused-vars` ignoring `_` names, and the rest of typescript-eslint's `recommended` rules) and Vite+'s `prefer-vite-plus-imports`.
+- **ESLint** (`eslint.config.js`): Vue components only. `eslint-plugin-vue`'s `flat/recommended` rules, without the layout ones Oxfmt handles, and typescript-eslint's `recommended` rules plus `lint-rules.ts` for the `<script>`.
 
 ## Known Quirks
 
@@ -68,6 +76,10 @@ ESLint (flat config, `eslint.config.js`) with `typescript-eslint`, `eslint-plugi
 - **Port listings on Windows**: `netstat` and `Get-NetTCPConnection` were seen listing only a varying few of the emulators' listening sockets (each port in at most 1 of 10 samples), and `netstat -p TCP` omits IPv6, where the hub listens (`::1:4400`). `emulators:stop` used to find emulators that way and sometimes reported them stopped while they still ran, so it now finds them by command line and probes the ports by connecting. It is unconfirmed whether the flaky listings happen outside Claude Code's sandboxed shell.
 - **Updating the Modern Web Guidance skill**: `npx skills update modern-web-guidance -p -y` writes the new version to `.agents/skills/` and replaces `.claude/skills/modern-web-guidance` with a link (a junction on Windows) to it, so deleting `.agents` afterwards deletes the skill too. Delete the link itself, copy `.agents/skills/modern-web-guidance` to `.claude/skills/`, then remove `.agents`; `skills-lock.json` records the new commit. The skills.sh audit flags the skill (Snyk E004) because it runs the unpinned `npx modern-web-guidance@latest` for its `search` and `retrieve` commands; the guides are also in the repository and can be read directly instead.
 - **Testing from another device** (`--host`, such as an iPad on the local network): the page is served over plain HTTP at the Mac's address, which is not a secure context, so secure-only APIs such as `crypto.randomUUID()` are missing there while they work on `localhost`. Use `createId()` (`src/utils/id.ts`) for ids, and check other new browser APIs for `[SecureContext]` before relying on them.
+- **Vite+** (`vite-plus`) replaces the separate Vite and Vitest packages, most of ESLint, and ESLint's formatting rules. The npm scripts use the local copy, so neither CI nor other machines need a global `vp`. `vite` is an alias for `@voidzero-dev/vite-plus-core`, in both `devDependencies` and `overrides`, so plugins that depend on `vite` get the same copy: to upgrade, change `vite-plus` and both aliases together, to the core version that `vite-plus` depends on.
+- **Oxlint, plus ESLint only for Vue components.** Oxlint reads only a component's `<script>`, and its type-aware rules and `no-unused-vars` skip components, so ESLint lints the templates (`eslint-plugin-vue`) and holds each script to the same rules as a `.ts` file, from the shared `lint-rules.ts`. Oxlint's own `vue` plugin is off. Some script mistakes, such as an `any`, are reported by both linters. Remove ESLint (`eslint`, `eslint-plugin-vue`, `typescript-eslint`, `eslint.config.js`) once Oxlint lints templates, and the type-aware rules cover components.
+- **ESLint's config order**: `typescript-eslint` comes before `eslint-plugin-vue` in `extends`, because both set the parser, and Vue's (which hands scripts to typescript-eslint's) must win, or every component fails to parse.
+- **`vue-tsc` stays the type checker**: Vite+'s own (`typeCheck`) does not check Vue components.
 - **TypeScript version**: pinned to the 6.x line, because TypeScript 7 (native compiler) does not expose the JS compiler API that `vue-tsc` requires.
 - **Dependency overrides** (`overrides` in `package.json`): three nested packages are forced past versions with security advisories that their parents still pin. Each only runs under Node (tests and the Firebase CLI), never in the browser bundle, and each override was checked against what the parent uses:
   - `@grpc/grpc-js` ^1.14.6 under `@firebase/firestore`, which pins ~1.9 even in its latest release. The SDK uses gRPC only in Node (the emulator tests); the browser build talks to Firestore over WebChannel. The emulator tests exercise it.

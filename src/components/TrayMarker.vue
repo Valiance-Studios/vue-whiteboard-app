@@ -49,7 +49,9 @@ export default defineComponent({
   background: transparent;
   cursor: pointer;
   filter: drop-shadow(0 2px 2px rgb(28 35 48 / 25%));
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
 
   &:hover {
     transform: translateY(-4px);

@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it} from 'vite-plus/test';
 import {hexToRgb, isHexColor, parseHexColor, rgbToHex} from '@/utils/color';
 
 describe('isHexColor', () => {
@@ -6,9 +6,12 @@ describe('isHexColor', () => {
     expect(isHexColor(value)).toBe(true);
   });
 
-  it.each(['#D81B60', 'd81b60', '#abc', '#d81b6', '#d81b600', 'red', 'red;background:url(x)', null, 7])('rejects %s', (value) => {
-    expect(isHexColor(value)).toBe(false);
-  });
+  it.each(['#D81B60', 'd81b60', '#abc', '#d81b6', '#d81b600', 'red', 'red;background:url(x)', null, 7])(
+    'rejects %s',
+    (value) => {
+      expect(isHexColor(value)).toBe(false);
+    },
+  );
 });
 
 describe('parseHexColor', () => {

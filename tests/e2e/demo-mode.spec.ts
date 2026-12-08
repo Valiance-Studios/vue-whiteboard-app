@@ -127,7 +127,7 @@ test('someone new in the same browser starts fresh after a warning', async ({pag
   await page.getByRole('button', {name: 'Not you?'}).click();
   const dialog = page.getByRole('dialog');
 
-  await expect(dialog.getByText('Starting as someone new deletes Grace\'s demo boards in this browser.')).toBeVisible();
+  await expect(dialog.getByText("Starting as someone new deletes Grace's demo boards in this browser.")).toBeVisible();
 
   await dialog.getByLabel('Your name').fill('Alan');
   await dialog.getByRole('button', {name: 'Start'}).click();

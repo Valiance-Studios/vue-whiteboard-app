@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it} from 'vite-plus/test';
 import {isMarkerInk, markerColor} from '@/constants/markers';
 
 describe('marker inks', () => {

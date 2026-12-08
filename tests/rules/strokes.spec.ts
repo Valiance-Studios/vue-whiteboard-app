@@ -2,9 +2,20 @@ import type {RulesTestContext, RulesTestEnvironment} from '@firebase/rules-unit-
 import type {Firestore} from 'firebase/firestore';
 
 import {readFileSync} from 'node:fs';
-import {afterAll, beforeAll, beforeEach, describe, it} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, it} from 'vite-plus/test';
 import {assertFails, assertSucceeds, initializeTestEnvironment} from '@firebase/rules-unit-testing';
-import {collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, Timestamp, updateDoc, where} from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
 
 const OWNER = 'alice';
 const OTHER = 'bob';
@@ -46,7 +57,13 @@ beforeEach(async () => {
     const admin = firestoreOf(context);
     await Promise.all([OWNER, OTHER].map((uid) => setDoc(doc(admin, 'allowedUsers', `${uid}@example.com`), {})));
     const stamp = {uid: OWNER, time: Timestamp.now()};
-    await setDoc(doc(admin, 'boards', BOARD_ID), {title: 'Alice Board', titleSearchable: 'alice board', content: '', createdAt: stamp, updatedAt: stamp});
+    await setDoc(doc(admin, 'boards', BOARD_ID), {
+      title: 'Alice Board',
+      titleSearchable: 'alice board',
+      content: '',
+      createdAt: stamp,
+      updatedAt: stamp,
+    });
   });
 });
 
@@ -58,11 +75,11 @@ async function seedStroke(): Promise<void> {
 }
 
 describe('strokes: create', () => {
-  it('lets the board\'s owner add a stroke', async () => {
+  it("lets the board's owner add a stroke", async () => {
     await assertSucceeds(setDoc(strokeDoc(db(OWNER)), stroke()));
   });
 
-  it('denies adding a stroke to someone else\'s board', async () => {
+  it("denies adding a stroke to someone else's board", async () => {
     await assertFails(setDoc(strokeDoc(db(OTHER)), stroke(OTHER)));
   });
 
@@ -108,7 +125,7 @@ describe('strokes: read, edit and delete', () => {
     await assertSucceeds(getDocs(query(collection(db(OWNER), ...STROKE_PATH), where('ownerUid', '==', OWNER))));
   });
 
-  it('denies reading someone else\'s strokes', async () => {
+  it("denies reading someone else's strokes", async () => {
     await assertFails(getDoc(strokeDoc(db(OTHER))));
   });
 

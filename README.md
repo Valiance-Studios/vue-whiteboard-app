@@ -30,7 +30,7 @@ A whiteboard app for jotting down notes in colored markers, with each user's boa
 - Vuetify, Vue Router and Pinia
 - Tiptap, for the board's editor
 - Firebase: Authentication, Cloud Firestore, App Check and Hosting
-- Vite, Vitest, Playwright and ESLint
+- Vite+ (Vite, Vitest, Oxlint and Oxfmt), Playwright, and ESLint for Vue templates
 
 ## Running Locally
 
@@ -52,9 +52,10 @@ To run locally against the hosted Firebase project instead, use `npm run dev:sta
 
 | Command | What it does |
 | --- | --- |
-| `npm run lint` | Lints the project |
+| `npm run check` | Checks formatting and lints the project |
+| `npm run fmt` | Formats the project |
 | `npm run type-check` | Type-checks the project |
-| `npx vitest run` | Runs the unit tests |
+| `npm run test:unit` | Runs the unit tests |
 | `npm run test:emulator` | Runs the security rules and repository tests against the emulators |
 | `npm run test:e2e` | Runs the Playwright end-to-end tests against the emulators |
 

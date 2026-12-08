@@ -287,19 +287,39 @@ export default defineComponent({
 
     saveStatus(): SaveStatus | null {
       if (this.saveFailed) {
-        return {text: 'Could not save your writing.', textClass: 'text-error', icon: 'mdi-alert-circle-outline', color: 'error'};
+        return {
+          text: 'Could not save your writing.',
+          textClass: 'text-error',
+          icon: 'mdi-alert-circle-outline',
+          color: 'error',
+        };
       }
 
       if (this.strokeSaveFailed) {
-        return {text: 'Could not save your sketch.', textClass: 'text-error', icon: 'mdi-alert-circle-outline', color: 'error'};
+        return {
+          text: 'Could not save your sketch.',
+          textClass: 'text-error',
+          icon: 'mdi-alert-circle-outline',
+          color: 'error',
+        };
       }
 
       if (this.unsavedChanges || this.saving || this.strokeQueue.length > 0) {
-        return {text: 'Saving…', textClass: 'text-medium-emphasis', icon: 'mdi-cloud-upload-outline', color: 'medium-emphasis'};
+        return {
+          text: 'Saving…',
+          textClass: 'text-medium-emphasis',
+          icon: 'mdi-cloud-upload-outline',
+          color: 'medium-emphasis',
+        };
       }
 
       return this.edited
-        ? {text: 'All changes saved', textClass: 'text-medium-emphasis', icon: 'mdi-check-circle-outline', color: 'success'}
+        ? {
+            text: 'All changes saved',
+            textClass: 'text-medium-emphasis',
+            icon: 'mdi-check-circle-outline',
+            color: 'success',
+          }
         : null;
     },
   },
@@ -489,9 +509,13 @@ export default defineComponent({
 
       for (const change of changes) {
         // A stroke removed before its addition was saved, e.g. drawn and undone, need not be saved at all.
-        const waitingAdd = change.type === 'remove'
-          ? this.strokeQueue.findIndex((queued, index) => index >= firstWaiting && queued.type === 'add' && queued.stroke.id === change.stroke.id)
-          : -1;
+        const waitingAdd =
+          change.type === 'remove'
+            ? this.strokeQueue.findIndex(
+                (queued, index) =>
+                  index >= firstWaiting && queued.type === 'add' && queued.stroke.id === change.stroke.id,
+              )
+            : -1;
 
         if (waitingAdd === -1) {
           this.strokeQueue.push(change);

@@ -111,7 +111,10 @@ export default defineComponent({
   data() {
     return {
       open: false,
-      fieldOptions: Object.values(BoardSortField).map((value): Option<BoardSortField> => ({value, label: FIELD_LABELS[value]})),
+      fieldOptions: Object.values(BoardSortField).map((value): Option<BoardSortField> => ({
+        value,
+        label: FIELD_LABELS[value],
+      })),
     };
   },
 

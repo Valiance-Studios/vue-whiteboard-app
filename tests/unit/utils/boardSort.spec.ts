@@ -1,6 +1,6 @@
 import type {Board} from '@/types/board';
 
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it} from 'vite-plus/test';
 import {BoardSortField, DEFAULT_BOARD_SORT, SortDirection, sortBoards} from '@/utils/boardSort';
 
 function makeBoard(id: string, title: string, createdAt: string, updatedAt: string): Board {
@@ -38,13 +38,29 @@ describe('sortBoards', () => {
   });
 
   it('sorts by created date', () => {
-    expect(titlesSortedBy(BoardSortField.CreatedAt, SortDirection.Ascending)).toEqual(['alpha', 'Sprint 9', 'Sprint 10']);
-    expect(titlesSortedBy(BoardSortField.CreatedAt, SortDirection.Descending)).toEqual(['Sprint 10', 'Sprint 9', 'alpha']);
+    expect(titlesSortedBy(BoardSortField.CreatedAt, SortDirection.Ascending)).toEqual([
+      'alpha',
+      'Sprint 9',
+      'Sprint 10',
+    ]);
+    expect(titlesSortedBy(BoardSortField.CreatedAt, SortDirection.Descending)).toEqual([
+      'Sprint 10',
+      'Sprint 9',
+      'alpha',
+    ]);
   });
 
   it('sorts by last updated', () => {
-    expect(titlesSortedBy(BoardSortField.UpdatedAt, SortDirection.Ascending)).toEqual(['Sprint 10', 'Sprint 9', 'alpha']);
-    expect(titlesSortedBy(BoardSortField.UpdatedAt, SortDirection.Descending)).toEqual(['alpha', 'Sprint 9', 'Sprint 10']);
+    expect(titlesSortedBy(BoardSortField.UpdatedAt, SortDirection.Ascending)).toEqual([
+      'Sprint 10',
+      'Sprint 9',
+      'alpha',
+    ]);
+    expect(titlesSortedBy(BoardSortField.UpdatedAt, SortDirection.Descending)).toEqual([
+      'alpha',
+      'Sprint 9',
+      'Sprint 10',
+    ]);
   });
 
   it('breaks ties by title in ascending order, whatever the direction', () => {

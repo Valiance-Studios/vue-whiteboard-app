@@ -2,7 +2,14 @@ import {initializeApp} from 'firebase/app';
 import {connectAuthEmulator, getAuth} from 'firebase/auth';
 import {connectFirestoreEmulator, getFirestore} from 'firebase/firestore';
 import {activateAppCheck} from './appCheck';
-import {appCheckDebugToken, appCheckSiteKey, emulatorHosts, firebaseOptions, firestoreDatabaseId, useEmulators} from './config';
+import {
+  appCheckDebugToken,
+  appCheckSiteKey,
+  emulatorHosts,
+  firebaseOptions,
+  firestoreDatabaseId,
+  useEmulators,
+} from './config';
 
 export const firebaseApp = initializeApp(firebaseOptions);
 

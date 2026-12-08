@@ -1,100 +1,24 @@
-import globals from 'globals';
-import tseslint from 'typescript-eslint';
 import pluginVue from 'eslint-plugin-vue';
-import {defineConfig} from 'eslint/config';
-import stylistic from '@stylistic/eslint-plugin';
+import {defineConfig, globalIgnores} from 'eslint/config';
+import tseslint from 'typescript-eslint';
+import {eslintRuleName, scriptRules} from './lint-rules.ts';
 
-const stylisticOptions = {
-  semi: true,
-  quotes: 'single',
-  braceStyle: '1tbs',
-  arrowParens: true,
-};
-
+// Vue components only. Oxlint (vite.config.ts) lints everything else, and Oxfmt formats. Oxlint reads only a
+// component's script, and its type-aware rules and `no-unused-vars` skip components, so ESLint lints the
+// templates and holds each script to the same rules as a `.ts` file (lint-rules.ts).
 export default defineConfig([
-  // Ignored paths
-  {
-    ignores: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/coverage/**',
-      'playwright-report/**',
-      'test-results/**',
-    ],
-  },
-
-  // All source files (JS, TS, Vue)
-  {
-    files: ['**/*.{js,ts,vue}'],
-    extends: [tseslint.configs.recommended],
-    plugins: {
-      '@stylistic': stylistic,
-    },
-    rules: {
-      ...stylistic.configs.customize(stylisticOptions).rules,
-      '@stylistic/object-curly-spacing': ['error', 'never'],
-    },
-  },
-
-  // Vue single-file components
+  globalIgnores(['**/dist/**', '**/coverage/**', 'playwright-report/**', 'test-results/**']),
   {
     files: ['**/*.vue'],
-    extends: [pluginVue.configs['flat/recommended']],
+    // typescript-eslint first, so Vue's parser, which hands scripts to typescript-eslint's, wins.
+    extends: [tseslint.configs.recommended, pluginVue.configs['flat/recommended']],
     languageOptions: {
-      globals: {
-        ...globals.browser,
-      },
-      parserOptions: {
-        parser: tseslint.parser,
-        extraFileExtensions: ['.vue'],
-        sourceType: 'module',
-      },
+      parserOptions: {parser: tseslint.parser},
     },
     rules: {
-      // Mirror the script-side stylistic rules inside template expressions.
-      'vue/object-curly-spacing': ['error', 'never'],
-      'vue/brace-style': ['error', '1tbs'],
-    },
-  },
-
-  // Application TypeScript (browser)
-  {
-    files: ['src/**/*.ts', 'env.d.ts'],
-    languageOptions: {
-      globals: {
-        ...globals.browser,
-      },
-    },
-  },
-
-  // Tooling config files and scripts (Node)
-  {
-    files: ['*.config.{js,ts}', 'scripts/**/*.ts'],
-    languageOptions: {
-      globals: {
-        ...globals.node,
-      },
-    },
-  },
-
-  // Unit, rules, and integration tests (Vitest)
-  {
-    files: ['tests/unit/**/*.ts', 'tests/rules/**/*.ts', 'tests/integration/**/*.ts'],
-    languageOptions: {
-      globals: {
-        ...globals.vitest,
-        ...globals.node,
-      },
-    },
-  },
-
-  // E2E tests (Playwright, Node)
-  {
-    files: ['tests/e2e/**/*.ts'],
-    languageOptions: {
-      globals: {
-        ...globals.node,
-      },
+      // Formatting rules off: Oxfmt formats.
+      ...pluginVue.configs['no-layout-rules'].rules,
+      ...Object.fromEntries(Object.entries(scriptRules).map(([name, setting]) => [eslintRuleName(name), setting])),
     },
   },
 ]);

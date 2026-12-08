@@ -66,7 +66,9 @@ Build UI components with Vuetify. If a native element or a custom component woul
 
 ## Code Style
 
-ESLint (`npm run lint`) enforces most formatting. These conventions are not enforced by the linter but should be followed:
+Vite+ (`vite-plus`) is the toolchain, configured in `vite.config.ts` (`fmt`, `lint` and `test` keys); don't add separate Oxlint, Oxfmt or Vitest config files (`vitest.emulator.config.ts` is the exception, so that `npm run test:unit` needs no emulators). Import from `vite-plus` and `vite-plus/test`, not `vite` and `vitest`.
+
+Oxfmt (`npm run fmt`) formats the code and Oxlint lints it. ESLint lints only Vue components (`eslint.config.js`), for the template rules Oxlint lacks and the script rules it skips there. The rules for scripts live in `lint-rules.ts`, which both read, so add a script rule there and a template rule to `eslint.config.js`. `npm run check` runs formatting and both linters. These conventions are not enforced by any of them but should be followed:
 
 * Put `import type {...}` statements first as their own group, followed by a blank line, then value imports. Do not use inline `type` modifiers inside value imports (e.g. `import {foo, type Bar}`).
 * Leave a blank line before a `try`, between consecutive `if` blocks, and before a `return` that follows a block.
@@ -105,5 +107,5 @@ Mermaid diagrams in `ARCHITECTURE.md` are required, not optional, and a stale di
 * Keep the documentation up to date as part of each change (see "Documentation"), including the "Project Status" section of `ARCHITECTURE.md`. That file is the main handoff document between sessions.
 * Work on a feature branch (e.g. `feature/<name>`) per step, never directly on `main`. The user reviews and merges pull requests, and may push follow-up tweaks to the branch.
 * Only commit, push, or open a pull request when asked.
-* Before opening a pull request, run `npm run lint`, `npm run type-check`, `npm run build`, `npx vitest run`, `npm run test:emulator`, and `npm run test:e2e`. CI (`.github/workflows/ci.yml`) runs them too, on every pull request, and merging to `main` releases to the dev project, so a pull request must be ready to release before it merges.
+* Before opening a pull request, run `npm run check`, `npm run type-check`, `npm run build`, `npm run test:unit`, `npm run test:emulator`, and `npm run test:e2e`. CI (`.github/workflows/ci.yml`) runs them too, on every pull request, and merging to `main` releases to the dev project, so a pull request must be ready to release before it merges.
 * Pull request descriptions include a Summary, a Test plan checklist, and Notes for decisions or caveats.

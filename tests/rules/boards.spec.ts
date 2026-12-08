@@ -2,7 +2,7 @@ import type {RulesTestContext, RulesTestEnvironment} from '@firebase/rules-unit-
 import type {Firestore} from 'firebase/firestore';
 
 import {readFileSync} from 'node:fs';
-import {afterAll, beforeAll, beforeEach, describe, it} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, it} from 'vite-plus/test';
 import {assertFails, assertSucceeds, initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {
   addDoc,
@@ -111,7 +111,7 @@ describe('allowedUsers', () => {
     await assertSucceeds(getDoc(doc(db(OWNER, {email: 'Alice@Example.com'}), 'allowedUsers', emailOf(OWNER))));
   });
 
-  it('denies reading another user\'s entry', async () => {
+  it("denies reading another user's entry", async () => {
     await assertFails(getDoc(doc(db(STRANGER), 'allowedUsers', emailOf(OWNER))));
   });
 
@@ -176,7 +176,7 @@ describe('boards: read', () => {
     await assertFails(getDocs(collection(db(OWNER), 'boards')));
   });
 
-  it('denies listing another user\'s boards', async () => {
+  it("denies listing another user's boards", async () => {
     await assertFails(getDocs(query(collection(db(OTHER), 'boards'), where('createdAt.uid', '==', OWNER))));
   });
 });
@@ -221,40 +221,56 @@ describe('boards: create', () => {
 
 describe('boards: update', () => {
   it('allows the owner to update content', async () => {
-    await assertSucceeds(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
-      content: 'updated',
-      updatedAt: selfStamp(OWNER),
-    }));
+    await assertSucceeds(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
+        content: 'updated',
+        updatedAt: selfStamp(OWNER),
+      }),
+    );
   });
 
   it('denies other users updating the board', async () => {
-    await assertFails(updateDoc(doc(db(OTHER), 'boards', BOARD_ID), {
-      content: 'hijacked',
-      updatedAt: selfStamp(OTHER),
-    }));
+    await assertFails(
+      updateDoc(doc(db(OTHER), 'boards', BOARD_ID), {
+        content: 'hijacked',
+        updatedAt: selfStamp(OTHER),
+      }),
+    );
   });
 
   it('denies content over the maximum length', async () => {
-    await assertFails(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
-      content: 'a'.repeat(100_001),
-      updatedAt: selfStamp(OWNER),
-    }));
+    await assertFails(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
+        content: 'a'.repeat(100_001),
+        updatedAt: selfStamp(OWNER),
+      }),
+    );
   });
 
   it('allows saving marker color runs', async () => {
-    await assertSucceeds(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
-      content: 'hello',
-      inks: 'blue:3,red:2',
-      updatedAt: selfStamp(OWNER),
-    }));
+    await assertSucceeds(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
+        content: 'hello',
+        inks: 'blue:3,red:2',
+        updatedAt: selfStamp(OWNER),
+      }),
+    );
   });
 
   it('allows empty marker color runs', async () => {
-    await assertSucceeds(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: '', inks: '', updatedAt: selfStamp(OWNER)}));
+    await assertSucceeds(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: '', inks: '', updatedAt: selfStamp(OWNER)}),
+    );
   });
 
   it('allows runs from the RGB marker', async () => {
-    await assertSucceeds(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', inks: 'blue:2,#d81b60:3', updatedAt: selfStamp(OWNER)}));
+    await assertSucceeds(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
+        content: 'hello',
+        inks: 'blue:2,#d81b60:3',
+        updatedAt: selfStamp(OWNER),
+      }),
+    );
   });
 
   it.each([
@@ -268,34 +284,50 @@ describe('boards: update', () => {
     ['a trailing comma', 'blue:5,'],
     ['other characters', 'blue:5;red:1'],
   ])('denies marker color runs with %s', async (_case, inks) => {
-    await assertFails(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', inks, updatedAt: selfStamp(OWNER)}));
+    await assertFails(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', inks, updatedAt: selfStamp(OWNER)}),
+    );
   });
 
   it('denies marker color runs that are not a string', async () => {
-    await assertFails(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', inks: ['blue'], updatedAt: selfStamp(OWNER)}));
+    await assertFails(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', inks: ['blue'], updatedAt: selfStamp(OWNER)}),
+    );
   });
 
   it('denies marker color runs over the maximum length', async () => {
     const inks = Array.from({length: 2_500}, () => 'orange:9').join(',');
 
-    await assertFails(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', inks, updatedAt: selfStamp(OWNER)}));
+    await assertFails(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', inks, updatedAt: selfStamp(OWNER)}),
+    );
   });
 
   it('allows saving whether the board has sketches', async () => {
-    await assertSucceeds(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', hasSketches: true, updatedAt: selfStamp(OWNER)}));
+    await assertSucceeds(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', hasSketches: true, updatedAt: selfStamp(OWNER)}),
+    );
   });
 
   it('denies a sketch flag that is not a boolean', async () => {
-    await assertFails(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {content: 'hello', hasSketches: 'yes', updatedAt: selfStamp(OWNER)}));
+    await assertFails(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
+        content: 'hello',
+        hasSketches: 'yes',
+        updatedAt: selfStamp(OWNER),
+      }),
+    );
   });
 
   it('denies a write that follows the last one too closely', async () => {
     await seedBoard(0);
 
-    await assertFails(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
-      content: 'too soon',
-      updatedAt: selfStamp(OWNER),
-    }));
+    await assertFails(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
+        content: 'too soon',
+        updatedAt: selfStamp(OWNER),
+      }),
+    );
   });
 
   it('allows the first edit straight after creating a board, but not a second', async () => {
@@ -306,10 +338,12 @@ describe('boards: update', () => {
   });
 
   it('denies the owner changing createdAt (ownership transfer)', async () => {
-    await assertFails(updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
-      createdAt: selfStamp(OTHER),
-      updatedAt: selfStamp(OWNER),
-    }));
+    await assertFails(
+      updateDoc(doc(db(OWNER), 'boards', BOARD_ID), {
+        createdAt: selfStamp(OTHER),
+        updatedAt: selfStamp(OWNER),
+      }),
+    );
   });
 });
 

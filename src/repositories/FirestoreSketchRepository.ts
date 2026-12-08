@@ -29,7 +29,9 @@ export class FirestoreSketchRepository implements SketchRepository {
 
   async list(boardId: string): Promise<Stroke[]> {
     // The owner filter is required by the rules. Sorting here avoids needing a composite index.
-    const snapshot = await getDocs(query(collection(this.db, BOARDS_COLLECTION, boardId, STROKES_COLLECTION), where('ownerUid', '==', this.uid)));
+    const snapshot = await getDocs(
+      query(collection(this.db, BOARDS_COLLECTION, boardId, STROKES_COLLECTION), where('ownerUid', '==', this.uid)),
+    );
 
     return snapshot.docs
       .map((stroke) => {

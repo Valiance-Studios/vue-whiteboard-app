@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {createPinia, setActivePinia} from 'pinia';
 import {FirebaseError} from 'firebase/app';
 import {onAuthStateChanged, signInWithPopup, signOut} from 'firebase/auth';
@@ -93,13 +93,16 @@ describe('auth store: signInWithGoogle', () => {
     expect(hasFirestoreAccess).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['auth/popup-closed-by-user', 'auth/cancelled-popup-request'])('reports %s as a cancellation, not an error', async (code) => {
-    vi.mocked(signInWithPopup).mockRejectedValue(new FirebaseError(code, 'cancelled'));
-    const store = useAuthStore();
+  it.each(['auth/popup-closed-by-user', 'auth/cancelled-popup-request'])(
+    'reports %s as a cancellation, not an error',
+    async (code) => {
+      vi.mocked(signInWithPopup).mockRejectedValue(new FirebaseError(code, 'cancelled'));
+      const store = useAuthStore();
 
-    await expect(store.signInWithGoogle()).resolves.toBe(false);
-    expect(store.user).toBeNull();
-  });
+      await expect(store.signInWithGoogle()).resolves.toBe(false);
+      expect(store.user).toBeNull();
+    },
+  );
 
   it('rethrows other sign-in failures', async () => {
     vi.mocked(signInWithPopup).mockRejectedValue(new FirebaseError('auth/network-request-failed', 'offline'));
@@ -189,7 +192,7 @@ describe('auth store: demo mode', () => {
     expect(store.savedDemoName()).toBe('Grace');
   });
 
-  it('starts someone new, deleting the previous visitor\'s demo boards', async () => {
+  it("starts someone new, deleting the previous visitor's demo boards", async () => {
     const store = useAuthStore();
     store.enterDemo('Grace');
     localStorage.setItem('whiteboard.demo.boards', JSON.stringify([{id: 'b1'}]));
@@ -202,7 +205,7 @@ describe('auth store: demo mode', () => {
     expect(store.savedDemoName()).toBe('Alan');
   });
 
-  it('keeps the previous visitor\'s boards when someone new gives no name', () => {
+  it("keeps the previous visitor's boards when someone new gives no name", () => {
     localStorage.setItem('whiteboard.demo.boards', '[]');
 
     expect(useAuthStore().enterDemoAsSomeoneNew('  ')).toBe(false);

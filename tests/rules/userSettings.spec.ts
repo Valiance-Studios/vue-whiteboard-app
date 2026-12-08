@@ -2,7 +2,7 @@ import type {RulesTestContext, RulesTestEnvironment} from '@firebase/rules-unit-
 import type {Firestore} from 'firebase/firestore';
 
 import {readFileSync} from 'node:fs';
-import {afterAll, beforeAll, beforeEach, describe, it} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, it} from 'vite-plus/test';
 import {assertFails, assertSucceeds, initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {collection, deleteDoc, doc, getDoc, getDocs, setDoc} from 'firebase/firestore';
 
@@ -18,9 +18,11 @@ function firestoreOf(context: RulesTestContext): Firestore {
 }
 
 function db(uid: string | null, emailVerified = true): Firestore {
-  return firestoreOf(uid
-    ? testEnv.authenticatedContext(uid, {email: `${uid}@example.com`, email_verified: emailVerified})
-    : testEnv.unauthenticatedContext());
+  return firestoreOf(
+    uid
+      ? testEnv.authenticatedContext(uid, {email: `${uid}@example.com`, email_verified: emailVerified})
+      : testEnv.unauthenticatedContext(),
+  );
 }
 
 beforeAll(async () => {
@@ -53,7 +55,7 @@ describe('userSettings: reading', () => {
     await assertSucceeds(getDoc(doc(db(OTHER), 'userSettings', OTHER)));
   });
 
-  it('denies reading another user\'s settings', async () => {
+  it("denies reading another user's settings", async () => {
     await assertFails(getDoc(doc(db(OWNER), 'userSettings', OTHER)));
   });
 
@@ -78,7 +80,7 @@ describe('userSettings: writing', () => {
     await assertSucceeds(setDoc(ref, {customMarkerColor: '#d81b60'}, {merge: true}));
   });
 
-  it('denies writing another user\'s settings', async () => {
+  it("denies writing another user's settings", async () => {
     await assertFails(setDoc(doc(db(OWNER), 'userSettings', OTHER), {themeChoice: 'light'}, {merge: true}));
   });
 

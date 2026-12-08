@@ -1,6 +1,6 @@
 import type {BoardWriting} from '@/types/board';
 
-import {afterEach, describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it} from 'vite-plus/test';
 import {Editor} from '@tiptap/core';
 import {boardExtensions, fromEditorDoc, toEditorContent} from '@/editor';
 import {BOARD_CONTENT_MAX_LENGTH} from '@/constants/board';
@@ -36,7 +36,11 @@ describe('board document conversion', () => {
   it('round-trips lines of colored text', () => {
     const writing: BoardWriting = {
       content: 'Milk\nEggs\n\nBread',
-      inks: [{ink: 'red', length: 5}, {ink: 'green', length: 6}, {ink: 'blue', length: 5}],
+      inks: [
+        {ink: 'red', length: 5},
+        {ink: 'green', length: 6},
+        {ink: 'blue', length: 5},
+      ],
     };
 
     expect(writingOf(createEditor(writing))).toEqual(writing);
@@ -47,9 +51,18 @@ describe('board document conversion', () => {
   });
 
   it('gives a line break the ink of the text before it', () => {
-    const doc = createEditor({content: 'Hi\nYo', inks: [{ink: 'red', length: 2}, {ink: 'green', length: 3}]}).state.doc;
+    const doc = createEditor({
+      content: 'Hi\nYo',
+      inks: [
+        {ink: 'red', length: 2},
+        {ink: 'green', length: 3},
+      ],
+    }).state.doc;
 
-    expect(fromEditorDoc(doc).inks).toEqual([{ink: 'red', length: 3}, {ink: 'green', length: 2}]);
+    expect(fromEditorDoc(doc).inks).toEqual([
+      {ink: 'red', length: 3},
+      {ink: 'green', length: 2},
+    ]);
   });
 });
 
@@ -61,7 +74,13 @@ describe('Ink', () => {
     target.commands.setInk('red');
     type(target, ' world');
 
-    expect(writingOf(target)).toEqual({content: 'Hello world', inks: [{ink: 'blue', length: 5}, {ink: 'red', length: 6}]});
+    expect(writingOf(target)).toEqual({
+      content: 'Hello world',
+      inks: [
+        {ink: 'blue', length: 5},
+        {ink: 'red', length: 6},
+      ],
+    });
   });
 
   it('keeps writing in the marker in hand after the cursor moves into other-colored text', () => {
@@ -71,7 +90,11 @@ describe('Ink', () => {
     target.commands.setTextSelection(afterCharacter(2));
     type(target, 'xx');
 
-    expect(writingOf(target).inks).toEqual([{ink: 'blue', length: 2}, {ink: 'green', length: 2}, {ink: 'blue', length: 3}]);
+    expect(writingOf(target).inks).toEqual([
+      {ink: 'blue', length: 2},
+      {ink: 'green', length: 2},
+      {ink: 'blue', length: 3},
+    ]);
   });
 
   it('recolors the selected text', () => {
@@ -80,7 +103,13 @@ describe('Ink', () => {
 
     target.commands.setInk('purple');
 
-    expect(writingOf(target)).toEqual({content: 'Milk Eggs', inks: [{ink: 'blue', length: 5}, {ink: 'purple', length: 4}]});
+    expect(writingOf(target)).toEqual({
+      content: 'Milk Eggs',
+      inks: [
+        {ink: 'blue', length: 5},
+        {ink: 'purple', length: 4},
+      ],
+    });
   });
 
   it('recolors selected text and writes on in a hex ink', () => {
@@ -91,7 +120,10 @@ describe('Ink', () => {
     target.commands.setTextSelection(afterCharacter(9));
     target.commands.insertContent('!');
 
-    expect(writingOf(target).inks).toEqual([{ink: 'blue', length: 5}, {ink: '#d81b60', length: 5}]);
+    expect(writingOf(target).inks).toEqual([
+      {ink: 'blue', length: 5},
+      {ink: '#d81b60', length: 5},
+    ]);
   });
 
   it('keeps a hex ink through the stored writing', () => {
@@ -111,7 +143,13 @@ describe('Ink', () => {
     const pasted = schema.text(' pasted', [schema.marks.ink.create({ink: 'blue'})]);
     target.view.dispatch(target.state.tr.replaceSelectionWith(pasted, false).setMeta('uiEvent', 'paste'));
 
-    expect(writingOf(target)).toEqual({content: 'Hello pasted', inks: [{ink: 'blue', length: 5}, {ink: 'orange', length: 7}]});
+    expect(writingOf(target)).toEqual({
+      content: 'Hello pasted',
+      inks: [
+        {ink: 'blue', length: 5},
+        {ink: 'orange', length: 7},
+      ],
+    });
   });
 
   it('colors text that arrives without an ink, as when typing over a select-all', () => {
@@ -120,20 +158,32 @@ describe('Ink', () => {
 
     // ProseMirror reads this kind of typing back from the DOM, so the new text has no marks.
     const {doc, schema} = target.state;
-    target.view.dispatch(target.state.tr.replaceWith(0, doc.content.size, schema.nodes.paragraph.create(null, schema.text('New'))));
+    target.view.dispatch(
+      target.state.tr.replaceWith(0, doc.content.size, schema.nodes.paragraph.create(null, schema.text('New'))),
+    );
 
     expect(writingOf(target)).toEqual({content: 'New', inks: [{ink: 'green', length: 3}]});
     expect(target.state.doc.firstChild?.firstChild?.marks.map((mark) => mark.attrs.ink)).toEqual(['green']);
   });
 
   it('leaves the colors of text it did not write alone', () => {
-    const target = createEditor({content: 'Milk Eggs', inks: [{ink: 'red', length: 5}, {ink: 'purple', length: 4}]});
+    const target = createEditor({
+      content: 'Milk Eggs',
+      inks: [
+        {ink: 'red', length: 5},
+        {ink: 'purple', length: 4},
+      ],
+    });
     target.commands.setInk('green');
 
     target.commands.setTextSelection(afterCharacter(9));
     type(target, '!');
 
-    expect(writingOf(target).inks).toEqual([{ink: 'red', length: 5}, {ink: 'purple', length: 4}, {ink: 'green', length: 1}]);
+    expect(writingOf(target).inks).toEqual([
+      {ink: 'red', length: 5},
+      {ink: 'purple', length: 4},
+      {ink: 'green', length: 1},
+    ]);
   });
 
   it('restores the original colors on undo', () => {

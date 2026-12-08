@@ -1,6 +1,6 @@
 import type {Stroke} from '@/types/sketch';
 
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it} from 'vite-plus/test';
 import {SketchHistory} from '@/sketch/SketchHistory';
 
 function stroke(id: string): Stroke {
@@ -31,8 +31,14 @@ describe('SketchHistory', () => {
     const history = new SketchHistory();
     const [a, b] = [stroke('a'), stroke('b')];
 
-    expect(history.record({type: 'erase', strokes: [a, b]})).toEqual([{type: 'remove', stroke: a}, {type: 'remove', stroke: b}]);
-    expect(history.undo()).toEqual([{type: 'add', stroke: b}, {type: 'add', stroke: a}]);
+    expect(history.record({type: 'erase', strokes: [a, b]})).toEqual([
+      {type: 'remove', stroke: a},
+      {type: 'remove', stroke: b},
+    ]);
+    expect(history.undo()).toEqual([
+      {type: 'add', stroke: b},
+      {type: 'add', stroke: a},
+    ]);
   });
 
   it('undoes in reverse order, and forgets what was undone once something new is drawn', () => {

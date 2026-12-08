@@ -36,9 +36,7 @@
 
         <v-card-actions>
           <v-spacer />
-          <v-btn @click="close">
-            Cancel
-          </v-btn>
+          <v-btn @click="close"> Cancel </v-btn>
           <v-btn
             type="submit"
             color="primary"
@@ -87,7 +85,8 @@ export default defineComponent({
       nameMaxLength: DEMO_NAME_MAX_LENGTH,
       nameRules: [
         (value: string) => value.trim().length > 0 || 'Your name is required.',
-        (value: string) => value.length <= DEMO_NAME_MAX_LENGTH || `Your name must be ${DEMO_NAME_MAX_LENGTH} characters or fewer.`,
+        (value: string) =>
+          value.length <= DEMO_NAME_MAX_LENGTH || `Your name must be ${DEMO_NAME_MAX_LENGTH} characters or fewer.`,
       ] as ValidationRule[],
     };
   },
@@ -120,5 +119,4 @@ export default defineComponent({
 });
 </script>
 
-<style lang="scss" scoped>
-</style>
+<style lang="scss" scoped></style>

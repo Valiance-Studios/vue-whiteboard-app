@@ -18,7 +18,10 @@ export interface BoardSort {
 }
 
 /** Most recently updated first. */
-export const DEFAULT_BOARD_SORT: Readonly<BoardSort> = {field: BoardSortField.UpdatedAt, direction: SortDirection.Descending};
+export const DEFAULT_BOARD_SORT: Readonly<BoardSort> = {
+  field: BoardSortField.UpdatedAt,
+  direction: SortDirection.Descending,
+};
 
 const titleCollator = new Intl.Collator(undefined, {sensitivity: 'base', numeric: true});
 

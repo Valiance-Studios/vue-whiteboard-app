@@ -44,7 +44,7 @@ export function colorPanel(page: Page): Locator {
 export async function openColorPanel(page: Page): Promise<Locator> {
   const rgbMarker = marker(page, 'RGB');
 
-  if (await rgbMarker.getAttribute('aria-pressed') === 'false') {
+  if ((await rgbMarker.getAttribute('aria-pressed')) === 'false') {
     await rgbMarker.click();
   }
 

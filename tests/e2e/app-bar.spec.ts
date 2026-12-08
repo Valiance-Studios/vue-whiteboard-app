@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 import {PLACEHOLDER_PHOTO_URL} from '../../scripts/emulator-admin.ts';
 import {createTestUser, signIn} from './support/auth';
 
-test('the avatar shows the account\'s photo', async ({page}) => {
+test("the avatar shows the account's photo", async ({page}) => {
   await signIn(page, {...createTestUser('Photo'), photoUrl: PLACEHOLDER_PHOTO_URL});
 
   const photo = page.locator('.v-app-bar .v-avatar img');

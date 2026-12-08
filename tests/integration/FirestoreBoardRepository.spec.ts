@@ -3,7 +3,7 @@ import type {Board} from '@/types/board';
 import type {Firestore} from 'firebase/firestore';
 
 import {readFileSync} from 'node:fs';
-import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vite-plus/test';
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {doc, setDoc, updateDoc} from 'firebase/firestore';
 import {FirestoreBoardRepository} from '@/repositories/FirestoreBoardRepository';
@@ -89,7 +89,7 @@ describe('FirestoreBoardRepository', () => {
     expect(board?.createdAt.time).toBeInstanceOf(Date);
   });
 
-  it('lists all of the owner\'s boards', async () => {
+  it("lists all of the owner's boards", async () => {
     const repository = repositoryFor(OWNER);
     await repository.create({title: 'Zebra'});
     await repository.create({title: 'Apple'});
@@ -97,7 +97,7 @@ describe('FirestoreBoardRepository', () => {
     expect(titlesOf(await repository.list())).toEqual(['Apple', 'Zebra']);
   });
 
-  it('never lists another user\'s boards', async () => {
+  it("never lists another user's boards", async () => {
     await repositoryFor(OTHER).create({title: 'Bob Board'});
     await repositoryFor(OWNER).create({title: 'Alice Board'});
 
@@ -108,7 +108,7 @@ describe('FirestoreBoardRepository', () => {
     await expect(repositoryFor(OWNER).get('missing')).resolves.toBeNull();
   });
 
-  it('returns null for another user\'s board', async () => {
+  it("returns null for another user's board", async () => {
     const id = await repositoryFor(OTHER).create({title: 'Bob Board'});
 
     await expect(repositoryFor(OWNER).get(id)).resolves.toBeNull();
@@ -158,7 +158,10 @@ describe('FirestoreBoardRepository', () => {
     it('saves and reads back marker colors', async () => {
       const repository = repositoryFor(OWNER);
       const id = await repository.create({title: 'Colors'});
-      const inks = [{ink: 'blue' as const, length: 6}, {ink: 'red' as const, length: 5}];
+      const inks = [
+        {ink: 'blue' as const, length: 6},
+        {ink: 'red' as const, length: 5},
+      ];
 
       await repository.update(id, {content: 'Hello world', inks, hasSketches: false});
 
@@ -172,18 +175,26 @@ describe('FirestoreBoardRepository', () => {
         await updateDoc(doc(context.firestore() as unknown as Firestore, 'boards', id), {content: 'Milk'});
       });
 
-      await expect(repository.get(id)).resolves.toMatchObject({content: 'Milk', inks: [{ink: 'blue', length: 4}], hasSketches: false});
+      await expect(repository.get(id)).resolves.toMatchObject({
+        content: 'Milk',
+        inks: [{ink: 'blue', length: 4}],
+        hasSketches: false,
+      });
     });
 
-    it('rejects an update to another user\'s board', async () => {
+    it("rejects an update to another user's board", async () => {
       const id = await repositoryFor(OTHER).create({title: 'Bob Board'});
 
-      await expect(repositoryFor(OWNER).update(id, {content: 'mine now', inks: [], hasSketches: false})).rejects.toThrow();
+      await expect(
+        repositoryFor(OWNER).update(id, {content: 'mine now', inks: [], hasSketches: false}),
+      ).rejects.toThrow();
       await expect(repositoryFor(OTHER).get(id)).resolves.toMatchObject({content: ''});
     });
 
     it('rejects an update to a board that does not exist', async () => {
-      await expect(repositoryFor(OWNER).update('missing', {content: 'anything', inks: [], hasSketches: false})).rejects.toThrow();
+      await expect(
+        repositoryFor(OWNER).update('missing', {content: 'anything', inks: [], hasSketches: false}),
+      ).rejects.toThrow();
     });
   });
 
@@ -196,7 +207,11 @@ describe('FirestoreBoardRepository', () => {
 
       await repository.rename(id, '  New Name  ');
 
-      await expect(repository.get(id)).resolves.toMatchObject({title: 'New Name', titleSearchable: 'new name', content: 'Keep me'});
+      await expect(repository.get(id)).resolves.toMatchObject({
+        title: 'New Name',
+        titleSearchable: 'new name',
+        content: 'Keep me',
+      });
     });
 
     it('rejects a blank title', async () => {
@@ -206,7 +221,7 @@ describe('FirestoreBoardRepository', () => {
       await expect(repository.rename(id, '   ')).rejects.toThrow();
     });
 
-    it('rejects renaming another user\'s board', async () => {
+    it("rejects renaming another user's board", async () => {
       const id = await repositoryFor(OTHER).create({title: 'Bob Board'});
 
       await expect(repositoryFor(OWNER).rename(id, 'Mine now')).rejects.toThrow();
@@ -224,7 +239,7 @@ describe('FirestoreBoardRepository', () => {
       await expect(repository.get(id)).resolves.toBeNull();
     });
 
-    it('rejects deleting another user\'s board', async () => {
+    it("rejects deleting another user's board", async () => {
       const id = await repositoryFor(OTHER).create({title: 'Bob Board'});
 
       await expect(repositoryFor(OWNER).delete(id)).rejects.toThrow();

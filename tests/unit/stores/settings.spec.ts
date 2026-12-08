@@ -2,7 +2,7 @@ import type {UserSettingsRepository} from '@/repositories';
 import type {SessionUser} from '@/types/session';
 import type {UserSettings} from '@/types/settings';
 
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {createPinia, setActivePinia} from 'pinia';
 import {DEFAULT_CUSTOM_MARKER_COLOR} from '@/constants/markers';
 import {createUserSettingsRepository} from '@/repositories';
@@ -28,7 +28,7 @@ describe('settings store', () => {
   });
 
   describe('load', () => {
-    it('takes the session\'s settings, and remembers the theme for the next page load', async () => {
+    it("takes the session's settings, and remembers the theme for the next page load", async () => {
       repository.load.mockResolvedValue({themeChoice: 'dark', customMarkerColor: '#123456'});
       const store = useSettingsStore();
 
@@ -39,7 +39,7 @@ describe('settings store', () => {
       expect(loadThemeChoice(localStorage)).toBe('dark');
     });
 
-    it('asks for the current session\'s repository, even with no session', async () => {
+    it("asks for the current session's repository, even with no session", async () => {
       useAuthStore().user = null;
 
       await useSettingsStore().load();
@@ -60,9 +60,11 @@ describe('settings store', () => {
 
     it('discards settings that arrive after the session changed', async () => {
       let finishLoad: (settings: UserSettings) => void = () => {};
-      repository.load.mockReturnValue(new Promise((resolve) => {
-        finishLoad = resolve;
-      }));
+      repository.load.mockReturnValue(
+        new Promise((resolve) => {
+          finishLoad = resolve;
+        }),
+      );
       const store = useSettingsStore();
 
       const loading = store.load();
@@ -76,9 +78,11 @@ describe('settings store', () => {
 
     it('does not overwrite a choice made while loading', async () => {
       let finishLoad: (settings: UserSettings) => void = () => {};
-      repository.load.mockReturnValue(new Promise((resolve) => {
-        finishLoad = resolve;
-      }));
+      repository.load.mockReturnValue(
+        new Promise((resolve) => {
+          finishLoad = resolve;
+        }),
+      );
       const store = useSettingsStore();
 
       const loading = store.load();

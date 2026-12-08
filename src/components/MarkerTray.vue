@@ -255,7 +255,7 @@ export default defineComponent({
     currentName(): string {
       return this.customMarkerInHand
         ? this.customMarkerName
-        : this.markers.find((marker) => marker.ink === this.ink)?.name ?? '';
+        : (this.markers.find((marker) => marker.ink === this.ink)?.name ?? '');
     },
   },
 

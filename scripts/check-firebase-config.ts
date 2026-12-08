@@ -8,7 +8,7 @@
  * so it covers every deploy regardless of which npm script started it. `npm run build` stays
  * usable without credentials, since it is also the project's type and bundle check.
  */
-import {loadEnv} from 'vite';
+import {loadEnv} from 'vite-plus';
 
 const REQUIRED = [
   'VITE_FIREBASE_API_KEY',
@@ -27,7 +27,9 @@ export function findConfigProblems(env: Record<string, string | undefined>, mode
   const missing = REQUIRED.filter((key) => !env[key]);
 
   if (missing.length > 0) {
-    problems.push(`Firebase config is missing: ${missing.join(', ')}. Copy .env.example to .env.${mode} and fill it in from the Firebase console (see docs/DEPLOYMENT.md, "App Check Setup", for the site key).`);
+    problems.push(
+      `Firebase config is missing: ${missing.join(', ')}. Copy .env.example to .env.${mode} and fill it in from the Firebase console (see docs/DEPLOYMENT.md, "App Check Setup", for the site key).`,
+    );
   }
 
   if (env.VITE_USE_FIREBASE_EMULATORS === 'true') {
@@ -36,7 +38,9 @@ export function findConfigProblems(env: Record<string, string | undefined>, mode
 
   if (env.VITE_APPCHECK_DEBUG_TOKEN) {
     // A registered debug token passes App Check, so shipping it would let anyone bypass it.
-    problems.push(`An App Check debug token is set (VITE_APPCHECK_DEBUG_TOKEN, likely in .env.${mode}.local). It is for local runs only; remove it before deploying.`);
+    problems.push(
+      `An App Check debug token is set (VITE_APPCHECK_DEBUG_TOKEN, likely in .env.${mode}.local). It is for local runs only; remove it before deploying.`,
+    );
   }
 
   return problems;
@@ -59,5 +63,7 @@ if (import.meta.main) {
     process.exit(1);
   }
 
-  console.log(`Deploying the ${mode} build with Firebase project "${env.VITE_FIREBASE_PROJECT_ID}", database "${env.VITE_FIREBASE_DATABASE_ID}", App Check on.`);
+  console.log(
+    `Deploying the ${mode} build with Firebase project "${env.VITE_FIREBASE_PROJECT_ID}", database "${env.VITE_FIREBASE_DATABASE_ID}", App Check on.`,
+  );
 }

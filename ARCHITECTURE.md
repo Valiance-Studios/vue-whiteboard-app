@@ -55,8 +55,8 @@ flowchart LR
 - Caveat Brush (`@fontsource/caveat-brush`, SIL Open Font License), the bundled marker font
 - Pinia 4 (state management, using Options-style stores)
 - Firebase Authentication (Google sign-in), Firestore (cloud database), App Check and Hosting
-- Vite (build tooling): a single app, with no monorepo or workspace, since no backend services are planned
-- Vitest + Vue Test Utils (unit testing), Playwright (end-to-end testing), ESLint 10 (linting)
+- Vite+ (`vite-plus`, build tooling): Vite, Vitest, Oxlint and Oxfmt in one config. A single app, with no monorepo or workspace, since no backend services are planned
+- Vitest + Vue Test Utils (unit testing), Playwright (end-to-end testing), Oxfmt (formatting), Oxlint (linting), and ESLint 10 for Vue components only
 - GitHub Actions (checks and releases), CodeQL default setup (code scanning)
 
 ### Diagram Index
@@ -78,7 +78,7 @@ Every diagram in this file, and what it depends on. A change to these sources up
 | Sketched layout | [Sketching](#sketching) | The layout styles in `src/components/WhiteboardSheet.vue`, `BOARD_SURFACE_WIDTH`, `src/components/SketchLayer.vue` |
 | Sketch input | [Sketching](#sketching) | `src/components/SketchLayer.vue`, `src/sketch/`, `src/components/MarkerTray.vue` |
 | Stroke saving | [Sketching](#sketching) | `onSketch`, `onStroking` and the stroke queue in `src/views/BoardView.vue`, the `stroking` event in `src/components/SketchLayer.vue`, `SketchRepository`, `src/stores/boards.ts` |
-| Commands and backends | [Environments and Delivery](#environments-and-delivery) | `package.json` scripts, `.env.*`, `playwright.config.ts`, `vitest*.config.ts`, `scripts/with-emulators.ts` |
+| Commands and backends | [Environments and Delivery](#environments-and-delivery) | `package.json` scripts, `.env.*`, `playwright.config.ts`, `vite.config.ts` (`test`), `vitest.emulator.config.ts`, `scripts/with-emulators.ts` |
 | Deploy pipeline | [Environments and Delivery](#environments-and-delivery) | `.github/workflows/`, the deploy service account and identity pool, `firebase.json`, `.firebaserc`, deploy scripts, `scripts/check-firebase-config.ts` |
 
 ## Application Layers
@@ -655,7 +655,7 @@ flowchart LR
         e2e["npm run test:e2e<br/>(Playwright, with its own<br/>dev server on port 5174)"]
         seed["npm run emulators<br/>(with the seed script)"]
         emu["npm run test:emulator"]
-        unit["npx vitest run"]
+        unit["npm run test:unit"]
         devStaging["npm run dev:staging<br/>(with an App Check debug token)"]
     end
 
@@ -682,7 +682,7 @@ flowchart TD
     pr["Pull request"] --> ci
     push["Push to main<br/>(a merged pull request)"] --> ci
     subgraph ci["ci.yml"]
-        checks["checks<br/>lint, type-check, build, vitest run"]
+        checks["checks<br/>check (format and lint),<br/>type-check, build, test:unit"]
         emuTests["emulator-tests<br/>test:emulator, test:e2e"]
     end
     ci -- "push to main,<br/>both jobs passed" --> deployJob["deploy-staging, calling deploy.yml<br/>(GitHub environment staging)"]
@@ -706,13 +706,11 @@ Last updated 2026-12-08.
 
 **Next**
 
-- GitHub Actions (issue #50) are built on `feature/github-actions`: checks on pull requests, and a release to the dev project on pushes to `main`. Workload Identity Federation (pool `github`, provider `vue-whiteboard-app`), the deploy account `sa-wb-github-deploy-dev` and the `staging` environment are set up (2026-12-08). The first release after merging is the first real test of the deploy account's roles. After it merges, turn on CodeQL's default setup.
-- Sketch mode (issue #20) is built on `feature/sketching`, replacing PRs #17 and #19. It has been tried on an M1 iPad Air with an Apple Pencil. Before merging: try it on a phone (finger drawing, two-finger scrolling), then deploy the app and the strokes rules together (`npm run deploy`), since the app cannot save strokes under the old rules.
-- Move the toolchain to Vite+ (Oxfmt, Oxlint, `vp test`), keeping ESLint for Vue files only: issue #47.
+- Animate opening a board from its card with a view transition: issue #46.
 
 **Later**
 
-- From the Modern Web Guidance skill: announce board sorting to screen readers (#42), follow the OS text-size setting (#43), make the app installable (#44), security headers on Hosting (#45), and a card-to-board view transition (#46).
+- From the Modern Web Guidance skill: announce board sorting to screen readers (#42), follow the OS text-size setting (#43), make the app installable (#44) and security headers on Hosting (#45).
 - Sketch mode follow-ups, if wanted: a sketch preview on collection cards, erasing parts of strokes, one undo for text and sketches together.
 - A production Firebase project, if wanted: another alias in `.firebaserc`, filling in `.env.production`, and `production`-mode deploy scripts (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
@@ -752,7 +750,9 @@ Last updated 2026-12-08.
 
 *Tooling and operations*
 
-- Scaffolding, tooling (ESLint, Vitest, Playwright), and Firebase emulator setup. The E2E tests start their own dev server (port 5174, `development` mode) and never reuse a running one, so they cannot reach the real project through `npm run dev:staging`. `npm run emulators` seeds an allowlisted Dev User with a placeholder photo; E2E tests cover the avatar's photo and initial.
+- The Vite+ toolchain: Oxfmt formats, Oxlint lints, `vp test` runs the unit tests, and ESLint covers Vue components only, holding their scripts to the same rules as `.ts` files (`lint-rules.ts`).
+- GitHub Actions: checks on every pull request, and a release to the dev project on every push to `main`, signing in through Workload Identity Federation as `sa-wb-github-deploy-dev` (first release 2026-12-08). CodeQL scans through GitHub's default setup.
+- Scaffolding, tooling (Vite+ with Oxfmt, Oxlint and Vitest; ESLint for Vue components; Playwright), and Firebase emulator setup. The E2E tests start their own dev server (port 5174, `development` mode) and never reuse a running one, so they cannot reach the real project through `npm run dev:staging`. `npm run emulators` seeds an allowlisted Dev User with a placeholder photo; E2E tests cover the avatar's photo and initial.
 - `npm run emulators:stop` clears emulator ports left in use, finding emulators by command line rather than unreliable port listings. `npm run emulators` stops cleanly when the terminal running it closes (SIGHUP).
 - Firebase Hosting deployment to the dev project, with the app pointed at the named `vue-whiteboard-app` database. The dev project is deployed and in use (`npm run deploy` after merging), with the allowlist in place.
 - Env files follow one file per Vite mode: `.env.staging` (committed) replaces `.env.production.local`, deploys build with `--mode staging`, and `npm run dev:staging` runs locally against the dev project using an App Check debug token from `.env.staging.local`. The deploy check refuses a debug token.

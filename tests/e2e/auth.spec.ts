@@ -5,7 +5,9 @@ import {allowUser, createTestUser, submitSignIn} from './support/auth';
 test('unauthenticated visit to a board redirects to login', async ({page}) => {
   await page.goto('/boards/some-board');
 
-  await expect(page).toHaveURL((url) => url.pathname === '/login' && url.searchParams.get('redirect') === '/boards/some-board');
+  await expect(page).toHaveURL(
+    (url) => url.pathname === '/login' && url.searchParams.get('redirect') === '/boards/some-board',
+  );
   await expect(page.getByRole('button', {name: 'Sign in with Google'})).toBeVisible();
 });
 
@@ -31,7 +33,7 @@ test('an account that is not on the allowlist is signed out and told why', async
 
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText(`${user.email} does not have access to this app.`)).toBeVisible();
-  await expect(page.getByText('Your request has been recorded for the app\'s owner.')).toBeVisible();
+  await expect(page.getByText("Your request has been recorded for the app's owner.")).toBeVisible();
 
   // The request is on record for the owner, with the account's details.
   const requests = await listDocuments('accessRequests');

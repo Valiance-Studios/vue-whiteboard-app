@@ -1,7 +1,7 @@
-import {fileURLToPath} from 'node:url';
-import {defineConfig} from 'vitest/config';
+import {defineConfig} from 'vite-plus';
 
 // Security rules and repository integration tests run in Node against the Firestore emulator (see `npm run test:emulator`).
+// Kept apart from vite.config.ts, so `npm run test:unit` needs no emulators.
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
@@ -9,7 +9,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/rules/**/*.spec.ts', 'tests/integration/**/*.spec.ts'],
-    root: fileURLToPath(new URL('./', import.meta.url)),
     // Suites share one emulator database and clear it between tests.
     fileParallelism: false,
   },

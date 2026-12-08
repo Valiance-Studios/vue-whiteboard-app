@@ -44,7 +44,9 @@ test.describe('board controls in the app bar', () => {
       expect(title.x).toBeLessThan(remove.x);
       expect(Math.abs(center - width / 2)).toBeLessThan(6);
       await expect(page.getByRole('link', {name: 'My Boards'})).toHaveCount(0);
-      await expect(page.locator('.whiteboard-sheet__board').getByRole('button', {name: 'Enter full screen'})).toBeVisible();
+      await expect(
+        page.locator('.whiteboard-sheet__board').getByRole('button', {name: 'Enter full screen'}),
+      ).toBeVisible();
 
       // The board starts just under the bar.
       const barBox = await box(bar);
@@ -94,7 +96,10 @@ test.describe('board controls in the app bar', () => {
     await signIn(page);
     await createBoard(page, 'A Quick Tour');
 
-    const cutShort = await titleButton(page, 'A Quick Tour').locator('span').first().evaluate((text) => text.scrollWidth > text.clientWidth);
+    const cutShort = await titleButton(page, 'A Quick Tour')
+      .locator('span')
+      .first()
+      .evaluate((text) => text.scrollWidth > text.clientWidth);
 
     expect(cutShort).toBe(false);
   });
@@ -141,7 +146,9 @@ test.describe('board controls in the app bar', () => {
     const status = await box(appBar(page).getByRole('status'));
     await expect(appBar(page).getByRole('status')).toContainText('All changes saved');
 
-    expect(status.x + status.width).toBeLessThanOrEqual((await box(appBar(page).getByRole('button', {name: 'About this app'}))).x);
+    expect(status.x + status.width).toBeLessThanOrEqual(
+      (await box(appBar(page).getByRole('button', {name: 'About this app'}))).x,
+    );
   });
 });
 

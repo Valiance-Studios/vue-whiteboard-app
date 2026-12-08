@@ -1,6 +1,7 @@
+import type {MockInstance} from 'vite-plus/test';
 import type {RouteLocationNormalized} from 'vue-router';
 
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {createPinia, setActivePinia} from 'pinia';
 import {sessionGuard} from '@/router/guards';
 import {RouteName} from '@/router/routes';
@@ -14,11 +15,12 @@ function routeTo(fullPath: string, meta: RouteLocationNormalized['meta']): Route
 
 describe('sessionGuard', () => {
   let authStore: ReturnType<typeof useAuthStore>;
+  let init: MockInstance<() => Promise<void>>;
 
   beforeEach(() => {
     setActivePinia(createPinia());
     authStore = useAuthStore();
-    vi.spyOn(authStore, 'init').mockResolvedValue();
+    init = vi.spyOn(authStore, 'init').mockResolvedValue();
   });
 
   it('redirects unauthenticated users to login, preserving the requested path', async () => {
@@ -46,7 +48,7 @@ describe('sessionGuard', () => {
   it('waits for auth initialization before deciding', async () => {
     await sessionGuard(routeTo('/boards', {requiresAuth: true}));
 
-    expect(authStore.init).toHaveBeenCalledOnce();
+    expect(init).toHaveBeenCalledOnce();
   });
 
   describe('the demo link', () => {

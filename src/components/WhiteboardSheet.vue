@@ -226,21 +226,23 @@ export default defineComponent({
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
     document.addEventListener('keydown', this.onKeyDown);
     void this.loadMarkerFont();
-    this.editor = markRaw(new Editor({
-      extensions: boardExtensions(),
-      content: toEditorContent(this.writing),
-      autofocus: 'end',
-      editorProps: {
-        attributes: {
-          'role': 'textbox',
-          'aria-multiline': 'true',
-          'aria-label': 'Board content',
+    this.editor = markRaw(
+      new Editor({
+        extensions: boardExtensions(),
+        content: toEditorContent(this.writing),
+        autofocus: 'end',
+        editorProps: {
+          attributes: {
+            'role': 'textbox',
+            'aria-multiline': 'true',
+            'aria-label': 'Board content',
+          },
         },
-      },
-      onUpdate: ({editor}) => {
-        this.$emit('change', fromEditorDoc(editor.state.doc));
-      },
-    }));
+        onUpdate: ({editor}) => {
+          this.$emit('change', fromEditorDoc(editor.state.doc));
+        },
+      }),
+    );
   },
 
   beforeUnmount(): void {
@@ -268,7 +270,7 @@ export default defineComponent({
           await this.leaveBrowserFullscreen();
         }
       } catch (error) {
-        console.warn('Could not change the browser\'s full-screen mode', error);
+        console.warn("Could not change the browser's full-screen mode", error);
       }
     },
 

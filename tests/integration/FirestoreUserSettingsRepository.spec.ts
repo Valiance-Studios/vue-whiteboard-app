@@ -2,7 +2,7 @@ import type {RulesTestEnvironment} from '@firebase/rules-unit-testing';
 import type {Firestore} from 'firebase/firestore';
 
 import {readFileSync} from 'node:fs';
-import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vite-plus/test';
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {doc, setDoc} from 'firebase/firestore';
 import {FirestoreUserSettingsRepository} from '@/repositories/FirestoreUserSettingsRepository';
@@ -56,7 +56,10 @@ describe('FirestoreUserSettingsRepository', () => {
 
   it('ignores invalid stored values', async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
-      await setDoc(doc(context.firestore() as unknown as Firestore, 'userSettings', OWNER), {themeChoice: 'sepia', customMarkerColor: 'pink'});
+      await setDoc(doc(context.firestore() as unknown as Firestore, 'userSettings', OWNER), {
+        themeChoice: 'sepia',
+        customMarkerColor: 'pink',
+      });
     });
 
     await expect(repository().load()).resolves.toEqual({});
