@@ -1,5 +1,104 @@
 <template>
-  <div class="marker-tray">
+  <!-- One tab stop: the arrow keys move between its buttons (natively with focusgroup, else installRovingFocus). -->
+  <div
+    class="marker-tray"
+    :class="{'marker-tray--sketch': mode === 'sketch'}"
+    role="toolbar"
+    aria-label="Marker tray"
+    focusgroup="toolbar wrap"
+  >
+    <!-- The ledge is light aluminium in both themes, so its controls always use the light theme. -->
+    <v-theme-provider theme="light">
+      <div class="marker-tray__tools">
+        <v-btn-toggle
+          :model-value="mode"
+          class="marker-tray__toggle"
+          mandatory
+          divided
+          variant="outlined"
+          density="comfortable"
+          rounded="lg"
+          color="primary"
+          role="group"
+          aria-label="Board mode"
+          @update:model-value="$emit('mode', $event)"
+        >
+          <v-btn
+            value="text"
+            prepend-icon="mdi-format-text"
+            aria-label="Text"
+            :aria-pressed="mode === 'text'"
+          >
+            <span class="marker-tray__mode-name">Text</span>
+          </v-btn>
+          <v-btn
+            value="sketch"
+            prepend-icon="mdi-draw"
+            aria-label="Sketch"
+            :aria-pressed="mode === 'sketch'"
+          >
+            <span class="marker-tray__mode-name">Sketch</span>
+          </v-btn>
+        </v-btn-toggle>
+
+        <template v-if="mode === 'sketch'">
+          <v-btn-toggle
+            :model-value="tool"
+            class="marker-tray__toggle"
+            mandatory
+            divided
+            variant="outlined"
+            density="comfortable"
+            rounded="lg"
+            color="primary"
+            role="group"
+            aria-label="Sketch tool"
+            @update:model-value="$emit('tool', $event)"
+          >
+            <v-btn
+              value="pen"
+              icon="mdi-pen"
+              aria-label="Pen"
+              title="Pen"
+              :aria-pressed="tool === 'pen'"
+            />
+            <v-btn
+              value="eraser"
+              icon="mdi-eraser"
+              aria-label="Eraser"
+              title="Eraser: removes whole strokes"
+              :aria-pressed="tool === 'eraser'"
+            />
+          </v-btn-toggle>
+
+          <div
+            class="marker-tray__history"
+            role="group"
+            aria-label="Sketch history"
+          >
+            <v-btn
+              icon="mdi-undo"
+              variant="text"
+              density="comfortable"
+              aria-label="Undo sketch"
+              title="Undo sketch (Ctrl+Z)"
+              :disabled="!canUndo"
+              @click="$emit('undo')"
+            />
+            <v-btn
+              icon="mdi-redo"
+              variant="text"
+              density="comfortable"
+              aria-label="Redo sketch"
+              title="Redo sketch (Ctrl+Y)"
+              :disabled="!canRedo"
+              @click="$emit('redo')"
+            />
+          </div>
+        </template>
+      </div>
+    </v-theme-provider>
+
     <span class="marker-tray__label">Marker · {{ currentName }}</span>
 
     <div
@@ -58,19 +157,26 @@
 </template>
 
 <script lang="ts">
+import type {SketchTool} from '@/components/SketchLayer.vue';
 import type {Marker, MarkerInk} from '@/constants/markers';
 import type {HexColor} from '@/utils/color';
-import type {ComponentPublicInstance, PropType} from 'vue';
+import type {RovingFocus} from '@/utils/rovingFocus';
+import type {ComponentPublicInstance, PropType, Raw} from 'vue';
 
-import {defineComponent} from 'vue';
+import {defineComponent, markRaw} from 'vue';
 import MarkerColorPanel from '@/components/MarkerColorPanel.vue';
 import TrayMarker from '@/components/TrayMarker.vue';
 import {CUSTOM_MARKER_NAME, MARKERS} from '@/constants/markers';
 import {isHexColor} from '@/utils/color';
+import {installRovingFocus, supportsFocusgroup} from '@/utils/rovingFocus';
+
+/** Whether the board takes typing or sketching. */
+export type BoardMode = 'text' | 'sketch';
 
 /**
- * The ledge under the board holding the markers. Picking one is reported even if it is already in hand,
- * except the RGB marker, where a click on the marker in hand opens or closes its color panel instead.
+ * The ledge under the board: the Text/Sketch switch, in sketch mode the pen, eraser and undo/redo, and the
+ * markers. Picking a marker is reported even if it is already in hand, except the RGB marker, where a click
+ * on the marker in hand opens or closes its color panel instead.
  */
 export default defineComponent({
   name: 'MarkerTray',
@@ -89,12 +195,32 @@ export default defineComponent({
       type: String as PropType<HexColor>,
       required: true,
     },
+    mode: {
+      type: String as PropType<BoardMode>,
+      required: true,
+    },
+    tool: {
+      type: String as PropType<SketchTool>,
+      required: true,
+    },
+    canUndo: {
+      type: Boolean,
+      required: true,
+    },
+    canRedo: {
+      type: Boolean,
+      required: true,
+    },
   },
 
   emits: {
     pick: (ink: MarkerInk) => Boolean(ink),
     customColorInput: (color: HexColor) => Boolean(color),
     colorPanelClose: () => true,
+    mode: (mode: BoardMode) => Boolean(mode),
+    tool: (tool: SketchTool) => Boolean(tool),
+    undo: () => true,
+    redo: () => true,
   },
 
   data() {
@@ -104,6 +230,7 @@ export default defineComponent({
       panelOpen: false,
       /** The panel's anchor, which only exists once mounted. */
       customMarkerElement: null as HTMLElement | null,
+      rovingFocus: null as Raw<RovingFocus> | null,
     };
   },
 
@@ -129,6 +256,19 @@ export default defineComponent({
 
   mounted(): void {
     this.customMarkerElement = (this.$refs.customMarker as ComponentPublicInstance).$el as HTMLElement;
+
+    if (!supportsFocusgroup()) {
+      this.rovingFocus = markRaw(installRovingFocus(this.$el as HTMLElement));
+    }
+  },
+
+  // The sketch tools come and go with the mode, and undo and redo with the history.
+  updated(): void {
+    this.rovingFocus?.refresh();
+  },
+
+  beforeUnmount(): void {
+    this.rovingFocus?.remove();
   },
 
   methods: {
@@ -180,6 +320,29 @@ $marker-room-bottom: 10px;
   border-radius: 0 0 12px 12px;
   background: linear-gradient(180deg, #cbd2db 0%, #aab3bf 100%);
   box-shadow: 0 6px 14px rgb(28 35 48 / 18%);
+
+  &__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  &__history {
+    display: flex;
+  }
+
+  // Full-size targets for a finger.
+  @media (pointer: coarse) {
+    &__tools :deep(.v-btn) {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    &__toggle {
+      height: 44px;
+    }
+  }
 
   &__label {
     font-size: 0.8125rem;
@@ -233,6 +396,20 @@ $marker-room-bottom: 10px;
 
     &__markers {
       margin-left: -$marker-room-side;
+    }
+
+    // Icons only, labelled for assistive technology, so the tools fit beside the label.
+    &__mode-name {
+      display: none;
+    }
+
+    :deep(.v-btn__prepend) {
+      margin-inline: 0;
+    }
+
+    // While sketching, the tools take the label's place; the lifted marker still shows which is in hand.
+    &--sketch &__label {
+      display: none;
     }
   }
 }

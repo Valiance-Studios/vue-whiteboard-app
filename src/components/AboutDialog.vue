@@ -19,18 +19,11 @@
       <v-card-text>
         <p class="text-body-2 mb-4">
           A web app allowing users to create whiteboards. A whiteboard contains text that can be written in various
-          colors. Users manage their own boards, with support for both cloud and local storage depending on their
+          colors, and sketches drawn over it with a mouse, finger or pen. Users manage their own boards, with support for both cloud and local storage depending on their
           sign-in status.
         </p>
         <p class="text-body-2 mb-4">
           To persist data to the cloud, a user must sign in with a Google account that is allowlisted.
-        </p>
-
-        <h3 class="text-subtitle-2 font-weight-bold mb-2">
-          On the Horizon
-        </h3>
-        <p class="text-body-2 mb-4">
-          Support for sketching on the whiteboards with the mouse or through touch input.
         </p>
 
         <h3 class="text-subtitle-2 font-weight-bold mb-2">

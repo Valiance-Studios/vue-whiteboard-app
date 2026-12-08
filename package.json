@@ -26,6 +26,7 @@
     "test:emulator": "node scripts/with-emulators.ts --project demo-whiteboard-app --only firestore -- vitest run --config vitest.emulator.config.ts"
   },
   "dependencies": {
+    "@fontsource/caveat-brush": "^5.3.1",
     "@mdi/font": "^7.4.47",
     "@tiptap/core": "^3.32.1",
     "@tiptap/extension-document": "^3.32.1",
@@ -35,6 +36,7 @@
     "@tiptap/pm": "^3.32.1",
     "@tiptap/vue-3": "^3.32.1",
     "firebase": "^13.1.0",
+    "perfect-freehand": "^1.2.3",
     "pinia": "^4.1.0",
     "vue": "^3.5.44",
     "vue-router": "^5.4.0",
