@@ -20,7 +20,7 @@ export default defineConfig({
   },
   projects: [{name: 'chromium', use: {...devices['Desktop Chrome']}}],
   webServer: {
-    command: `npm run dev -- --mode development --port ${E2E_PORT}`,
+    command: `npm run dev -- --mode development --port ${E2E_PORT} --bypass-lock`,
     url: baseURL,
     reuseExistingServer: false,
   },

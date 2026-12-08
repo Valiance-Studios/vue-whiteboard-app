@@ -25,6 +25,7 @@ The About button (`AboutDialog`, labelled "About this app") opens a short explan
 - **Creating**: starts from a dashed **New board** tile, the first item in the grid (a slim row on phones, so it does not push the boards off screen). It is hidden while searching, so only matching boards show. A user with no boards sees the "No boards yet" empty state instead, whose button is also labeled "New board". A dialog asks for the title (required, max 100 characters); after creation the user is taken to the new board.
 - **Renaming and deleting**: each card has a pencil button (renames the board in the same title dialog, `BoardTitleDialog`, prefilled) and a trash button (deletes it after a confirmation, `DeleteBoardDialog`). The card is not itself a link, since a link cannot contain buttons: its title is the link, stretched over the card with an `::after` overlay, and the buttons sit above that overlay.
 - Empty states distinguish "no boards yet" from "no boards match the search".
+- **Opening a board**: the card's whiteboard preview grows into the board's sheet in about 300 ms, and shrinks back into the card on returning, which then has focus. Nothing else on the page animates, and nothing animates with reduced motion. How it works is under "Opening a Board" in [ARCHITECTURE.md](../ARCHITECTURE.md#opening-a-board).
 
 ## Single Board View (`/boards/:id`)
 

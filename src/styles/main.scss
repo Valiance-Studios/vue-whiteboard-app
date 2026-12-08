@@ -2,3 +2,25 @@ html,
 body {
   margin: 0;
 }
+
+// Opening a board morphs its card into the sheet (src/router/boardTransition.ts), and only that pair moves: the
+// rest of the page swaps at once rather than cross-fading. Reduced motion skips the transition in script.
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+// The card's preview and the sheet differ in shape, so both snapshots fill the morphing box rather than stretching
+// to its width alone.
+::view-transition-old(board),
+::view-transition-new(board) {
+  height: 100%;
+}
+
+::view-transition-group(board) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
