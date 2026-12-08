@@ -1,7 +1,7 @@
 <template>
   <div
     class="whiteboard-sheet"
-    :class="{'whiteboard-sheet--fullscreen': fullscreen}"
+    :class="{'whiteboard-sheet--fullscreen': fullscreen, 'whiteboard-sheet--sketching': mode === 'sketch'}"
     :style="{'--marker-color': inkColor}"
   >
     <div class="whiteboard-sheet__board">
@@ -40,6 +40,7 @@
             @draw="draw"
             @erase="erase"
             @pan="pan"
+            @stroking="$emit('stroking', $event)"
           />
         </div>
       </div>
@@ -158,6 +159,8 @@ export default defineComponent({
     customMarkerColorChange: (color: HexColor) => Boolean(color),
     /** Strokes to save, and how many the board now has. */
     sketch: (changes: SketchChange[], strokeCount: number) => changes.length > 0 && strokeCount >= 0,
+    /** A stroke or eraser sweep started or ended, so the parent can hold off saving until the pen lifts. */
+    stroking: (active: boolean) => typeof active === 'boolean',
   },
 
   data() {
@@ -430,6 +433,14 @@ $sketch-units-per-em: 24;
     inset: 0;
     z-index: 1100;
     background: #fff;
+  }
+
+  // Drawing is all presses and drags, which iPadOS would otherwise read as selecting the writing under the
+  // sketch, or as holding to open the callout menu. The tray is left alone, for its hex field.
+  &--sketching &__board {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
   &--fullscreen &__board,

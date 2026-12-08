@@ -33,6 +33,9 @@ async function layoutAt(page: Page, width: number): Promise<Layout> {
   const surface = page.locator('.whiteboard-sheet__surface');
   // Wait for the column to settle at the new width.
   await expect.poll(() => surface.evaluate((element) => element.getBoundingClientRect().width)).toBeLessThan(width);
+  // And for the sketch to rescale: its ResizeObserver, and the render that follows, run in the frame after the
+  // column resizes, so two frames on, both are done.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
   return surface.evaluate((element) => {
     const line = element.querySelector('.ProseMirror p') as HTMLElement;
@@ -180,6 +183,90 @@ test.describe('sketch mode', () => {
     await expect.poll(() => boardLines(page).first().evaluate((line) => parseFloat(getComputedStyle(line).fontSize))).toBe(24);
     const scrollsSideways = await page.locator('.whiteboard-sheet__writing').evaluate((writing) => writing.scrollWidth > writing.clientWidth);
     expect(scrollsSideways).toBe(false);
+  });
+
+  test('lets a pen take over from a hand, and ignores a palm while the pen draws', async ({page}) => {
+    await createBoard(page, 'Pencil');
+    // Enough writing that the board scrolls, so a palm could move it.
+    await writeOnBoard(page, Array.from({length: 40}, (_, line) => `Line ${line + 1}`).join('\n'));
+    await setBoardMode(page, 'Sketch');
+    // Positions on the part of the board in view, since the writing runs off the bottom.
+    const writing = page.locator('.whiteboard-sheet__writing');
+    const box = (await writing.boundingBox())!;
+    const at = (x: number, y: number): {x: number; y: number} => ({x: box.x + box.width * x, y: box.y + box.height * y});
+    expect(await writing.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    const scrollTop = await writing.evaluate((element) => element.scrollTop);
+
+    // Real touch and pen input, as an iPad sends it, which Playwright's own API cannot mix.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) => cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{...at(x, y), id: 1}],
+    });
+    const pen = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number) => cdp.send('Input.dispatchMouseEvent', {
+      type,
+      ...at(x, y),
+      pointerType: 'pen',
+      button: type === 'mouseMoved' ? 'none' : 'left',
+      buttons: type === 'mouseReleased' ? 0 : 1,
+      clickCount: 1,
+      force: 0.5,
+    });
+
+    // The hand touches down first and starts a stroke, then the pen lands and takes over.
+    await touch('touchStart', 0.1, 0.8);
+    await touch('touchMove', 0.2, 0.8);
+    await pen('mousePressed', 0.3, 0.2);
+
+    // The palm moves while the pen draws: it neither draws nor scrolls the board.
+    for (let step = 1; step <= 10; step++) {
+      await pen('mouseMoved', 0.3 + step * 0.03, 0.2);
+      await touch('touchMove', 0.2, 0.8 - step * 0.03);
+    }
+
+    await pen('mouseReleased', 0.6, 0.2);
+    await touch('touchEnd', 0, 0);
+
+    await expect(strokes(page)).toHaveCount(1);
+    const stroke = (await strokes(page).first().boundingBox())!;
+    // Only the pen's line, across the top: nothing of the hand's near the bottom.
+    expect(stroke.y + stroke.height).toBeLessThan(at(0, 0.5).y);
+    expect(await writing.evaluate((element) => element.scrollTop)).toBe(scrollTop);
+  });
+
+  test('keeps a press from selecting the writing while sketching', async ({page}) => {
+    await createBoard(page, 'No selection');
+    await writeOnBoard(page, 'Typed');
+    await setBoardMode(page, 'Sketch');
+
+    await expect(boardText(page)).toHaveCSS('user-select', 'none');
+    await expect(page.locator('.sketch-layer')).toHaveCSS('touch-action', 'none');
+
+    await setBoardMode(page, 'Text');
+    await expect(boardText(page)).not.toHaveCSS('user-select', 'none');
+  });
+
+  test('waits for a pause with the pen up before saving the sketch', async ({page}) => {
+    await createBoard(page, 'Long strokes');
+    await setBoardMode(page, 'Sketch');
+    await dragOnBoard(page, [0.1, 0.2], [0.4, 0.2]);
+
+    // A long stroke started straight after: the first is still not saved well past the pause.
+    const box = (await page.locator('.whiteboard-sheet__surface').boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5, {steps: 5});
+    await page.waitForTimeout(3000);
+    await expect(saveStatus(page)).toContainText('Saving…');
+
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5, {steps: 5});
+    await page.mouse.up();
+    await expectSaved(page);
+
+    await page.reload();
+
+    await expect(strokes(page)).toHaveCount(2);
   });
 
   test('undoes and redoes sketching from the keyboard', async ({page}) => {

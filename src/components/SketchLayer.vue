@@ -40,6 +40,7 @@ import {getStroke} from 'perfect-freehand';
 import {BOARD_SURFACE_WIDTH, STROKE_POINTS_MAX_LENGTH} from '@/constants/board';
 import {markerColor} from '@/constants/markers';
 import {TouchPan} from '@/sketch/TouchPan';
+import {createId} from '@/utils/id';
 import {fitPoints, strokeHitsPoint} from '@/utils/strokes';
 
 export type SketchTool = 'pen' | 'eraser';
@@ -73,11 +74,13 @@ function outlineToPath(outline: number[][]): string {
 
 interface Drawing {
   pointerId: number;
+  pointerType: string;
   stroke: Stroke;
 }
 
 interface Erasing {
   pointerId: number;
+  pointerType: string;
   erased: Stroke[];
 }
 
@@ -87,6 +90,12 @@ interface Erasing {
  * they mark. While `active`, it takes the pointer: the pen draws a stroke per gesture, and the eraser removes
  * every stroke it touches. Fingers scroll the board instead (`pan`) when two are down, or when a pen has been
  * used, which also keeps a resting palm from drawing. Results are reported, not applied: the parent owns the strokes.
+ *
+ * - One pointer draws at a time. A pen coming down while a finger draws or erases takes over from it, dropping
+ *   what the finger did, since the finger was most likely the hand holding the pen. Fingers that land while a pen
+ *   draws are ignored, so a palm cannot scroll the board under the stroke.
+ * - Touches on the layer never reach the browser's own gestures, which on iPadOS cancel a stroke when a palm and
+ *   pen look like a pinch, or take a quick second stroke as a double tap.
  */
 export default defineComponent({
   name: 'SketchLayer',
@@ -115,6 +124,8 @@ export default defineComponent({
     erase: (strokes: Stroke[]) => strokes.length > 0,
     /** Fingers moved the board by this much, for the parent to scroll it. */
     pan: (delta: PanDelta) => Boolean(delta),
+    /** A stroke or eraser sweep started (`true`) or ended, kept or not (`false`), so saving can wait for it. */
+    stroking: (active: boolean) => typeof active === 'boolean',
   },
 
   data() {
@@ -127,6 +138,7 @@ export default defineComponent({
       scale: 1,
       touchPan: markRaw(new TouchPan()) as Raw<TouchPan>,
       resizeObserver: null as Raw<ResizeObserver> | null,
+      gestureBlocker: null as Raw<AbortController> | null,
     };
   },
 
@@ -135,6 +147,11 @@ export default defineComponent({
       const erased = this.erasing?.erased;
 
       return erased ? this.strokes.filter((stroke) => !erased.includes(stroke)) : this.strokes;
+    },
+
+    /** Whether a stroke or eraser sweep is under way. */
+    stroking(): boolean {
+      return this.drawing !== null || this.erasing !== null;
     },
 
     liveStroke(): Stroke | null {
@@ -148,15 +165,34 @@ export default defineComponent({
     },
   },
 
+  watch: {
+    stroking(active: boolean): void {
+      this.$emit('stroking', active);
+    },
+  },
+
   mounted(): void {
     const svg = this.$refs.svg as SVGSVGElement;
     this.resizeObserver = markRaw(new ResizeObserver(() => this.measure()));
     this.resizeObserver.observe(svg);
     this.measure();
+
+    // `touch-action: none` stops scrolling and zooming, but not every gesture iPadOS watches touches for. Vue's
+    // listeners are passive for touch events, so these are added by hand.
+    this.gestureBlocker = markRaw(new AbortController());
+    const blockGestures = (event: TouchEvent): void => {
+      if (this.active) {
+        event.preventDefault();
+      }
+    };
+    const options = {signal: this.gestureBlocker.signal, passive: false};
+    svg.addEventListener('touchstart', blockGestures, options);
+    svg.addEventListener('touchmove', blockGestures, options);
   },
 
   beforeUnmount(): void {
     this.resizeObserver?.disconnect();
+    this.gestureBlocker?.abort();
   },
 
   methods: {
@@ -200,15 +236,28 @@ export default defineComponent({
         return;
       }
 
-      if (event.pointerType === 'pen') {
-        this.penSeen = true;
-      }
-
       if (event.pointerType === 'mouse' && event.button !== 0) {
         return;
       }
 
       event.preventDefault();
+
+      const current = this.drawing?.pointerType ?? this.erasing?.pointerType;
+
+      if (current === 'pen' || current === 'mouse') {
+        return;
+      }
+
+      if (event.pointerType === 'pen') {
+        this.penSeen = true;
+        // Fingers already down, such as a palm landing just before the pen, stop scrolling the board.
+        this.touchPan.clear();
+
+        if (current === 'touch') {
+          this.discard();
+        }
+      }
+
       (this.$refs.svg as SVGSVGElement).setPointerCapture(event.pointerId);
 
       if (event.pointerType === 'touch') {
@@ -229,12 +278,13 @@ export default defineComponent({
       }
 
       if (this.tool === 'eraser') {
-        this.erasing = {pointerId: event.pointerId, erased: []};
+        this.erasing = {pointerId: event.pointerId, pointerType: event.pointerType, erased: []};
         this.eraseAt(event);
       } else {
         this.drawing = {
           pointerId: event.pointerId,
-          stroke: {id: crypto.randomUUID(), ink: this.ink, pen: event.pointerType === 'pen', points: [this.pointOf(event)], drawnAt: Date.now()},
+          pointerType: event.pointerType,
+          stroke: {id: createId(), ink: this.ink, pen: event.pointerType === 'pen', points: [this.pointOf(event)], drawnAt: Date.now()},
         };
       }
     },
@@ -293,6 +343,12 @@ export default defineComponent({
       this.drawing = null;
     },
 
+    /** Drops what a finger is drawing or erasing, when a pen takes over from it. Nothing is reported. */
+    discard(): void {
+      this.drawing = null;
+      this.erasing = null;
+    },
+
     eraseAt(event: PointerEvent): void {
       const erasing = this.erasing;
 
@@ -333,8 +389,9 @@ export default defineComponent({
 
   &--active {
     pointer-events: auto;
-    // Fingers are handled here, drawing or scrolling the board, but two can still pinch-zoom the page.
-    touch-action: pinch-zoom;
+    // Fingers are handled here, drawing or scrolling the board. Pinch-zoom is off too: iPadOS reads a palm
+    // resting beside the pen as a pinch, and cancels the stroke.
+    touch-action: none;
   }
 
   &--pen {

@@ -42,6 +42,13 @@ describe('simplifyPoints', () => {
 });
 
 describe('fitPoints', () => {
+  it('keeps a stroke that fits exactly as drawn, pressure and all', () => {
+    // A straight line that simplifying would cut to its two ends, losing the pressure in between.
+    const line: StrokePoint[] = Array.from({length: 50}, (_, i) => [i, 10, 0.2 + i * 0.01]);
+
+    expect(fitPoints(line, 20_000)).toEqual(line);
+  });
+
   it('simplifies a long scribble until it fits', () => {
     const scribble: StrokePoint[] = Array.from({length: 5000}, (_, i) => [i % 2 === 0 ? 0 : 300, i * 0.2, 0.5]);
 

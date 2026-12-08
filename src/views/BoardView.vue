@@ -120,6 +120,7 @@
         :custom-marker-color="settingsStore.customMarkerColor"
         @change="onWritingChange"
         @sketch="onSketch"
+        @stroking="onStroking"
         @custom-marker-color-change="settingsStore.setCustomMarkerColor"
       />
     </template>
@@ -181,6 +182,9 @@ import {useSettingsStore} from '@/stores/settings';
 
 /** How long typing pauses before the board is saved. */
 const SAVE_DEBOUNCE_MS = 800;
+
+/** How long sketching pauses, with the pen up, before strokes are saved: long enough to carry on drawing. */
+const SKETCH_SAVE_DEBOUNCE_MS = 2000;
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -249,6 +253,9 @@ export default defineComponent({
       /** Whether the user has typed, so a board they only read shows no save status. */
       edited: false,
       saveWritingLater: null as Debounced<[]> | null,
+      saveSketchLater: null as Debounced<[]> | null,
+      /** Whether a stroke or eraser sweep is under way, which no save starts during. */
+      stroking: false,
       /** When the last write was acknowledged, in epoch ms, so the next one keeps the gap the rules require. */
       lastSavedAt: 0,
       boardCollectionRoute: {name: RouteName.BoardCollection} as RouteLocationRaw,
@@ -311,6 +318,10 @@ export default defineComponent({
     this.saveWritingLater = debounce(() => {
       void this.save();
     }, SAVE_DEBOUNCE_MS);
+    this.saveSketchLater = debounce(() => {
+      void this.saveStrokes();
+      void this.save();
+    }, SKETCH_SAVE_DEBOUNCE_MS);
   },
 
   beforeUnmount(): void {
@@ -362,6 +373,8 @@ export default defineComponent({
      */
     resetEditor(): void {
       this.saveWritingLater?.cancel();
+      this.saveSketchLater?.cancel();
+      this.stroking = false;
       this.writing = emptyWriting();
       this.savedWriting = this.writing;
       this.runningSave = null;
@@ -441,16 +454,33 @@ export default defineComponent({
     /** Saves now instead of waiting for the typing pause, e.g. when leaving the board. */
     async flushSave(): Promise<void> {
       this.saveWritingLater?.cancel();
+      this.saveSketchLater?.cancel();
       await Promise.all([this.save(), this.saveStrokes()]);
     },
 
-    /** Saves strokes straight away, and the board's sketch flag with the next save of the writing. */
+    /** Saves strokes, and the board's sketch flag, once sketching pauses. */
     onSketch(changes: SketchChange[], strokeCount: number): void {
       this.queueStrokeChanges(changes);
       this.hasSketches = strokeCount > 0;
       this.edited = true;
-      void this.saveStrokes();
-      this.saveWritingLater?.();
+      this.saveSketchWhenIdle();
+    },
+
+    /** Holds off saving while the pen is down, and starts the pause again once it lifts. */
+    onStroking(active: boolean): void {
+      this.stroking = active;
+
+      if (active) {
+        this.saveSketchLater?.cancel();
+      } else {
+        this.saveSketchWhenIdle();
+      }
+    },
+
+    saveSketchWhenIdle(): void {
+      if (!this.stroking && (this.strokeQueue.length > 0 || this.unsavedChanges)) {
+        this.saveSketchLater?.();
+      }
     },
 
     queueStrokeChanges(changes: SketchChange[]): void {

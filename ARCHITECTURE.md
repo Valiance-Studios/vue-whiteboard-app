@@ -76,7 +76,7 @@ Every diagram in this file, and what it depends on. A change to these sources up
 | Save sequence | [Board Editing and Saving](#board-editing-and-saving) | `src/views/BoardView.vue`, `src/components/WhiteboardSheet.vue`, `saveBoardWriting` |
 | Sketched layout | [Sketching](#sketching) | The layout styles in `src/components/WhiteboardSheet.vue`, `BOARD_SURFACE_WIDTH`, `src/components/SketchLayer.vue` |
 | Sketch input | [Sketching](#sketching) | `src/components/SketchLayer.vue`, `src/sketch/`, `src/components/MarkerTray.vue` |
-| Stroke saving | [Sketching](#sketching) | `onSketch` and the stroke queue in `src/views/BoardView.vue`, `SketchRepository`, `src/stores/boards.ts` |
+| Stroke saving | [Sketching](#sketching) | `onSketch`, `onStroking` and the stroke queue in `src/views/BoardView.vue`, the `stroking` event in `src/components/SketchLayer.vue`, `SketchRepository`, `src/stores/boards.ts` |
 | Commands and backends | [Environments and Delivery](#environments-and-delivery) | `package.json` scripts, `.env.*`, `playwright.config.ts`, `vitest*.config.ts`, `scripts/with-emulators.ts` |
 | Deploy pipeline | [Environments and Delivery](#environments-and-delivery) | `firebase.json`, `.firebaserc`, deploy scripts, `scripts/check-firebase-config.ts` |
 
@@ -563,7 +563,10 @@ flowchart TD
 ```mermaid
 flowchart TD
     down["pointerdown on SketchLayer, in sketch mode"]
+    busy{"A pen or mouse already<br/>drawing or erasing?"}
+    ignore["Ignore it, so a palm cannot<br/>scroll the board under the stroke"]
     kind{"Pointer type"}
+    takeover["Stop tracking fingers already down;<br/>drop a finger's stroke or erasing in progress"]
     finger{"Two fingers down,<br/>or a pen used already?"}
     tool{"Tool"}
     pan["Scroll the board: the fingers' midpoint moves it<br/>(TouchPan, pan event, scrollLeft and scrollTop)"]
@@ -571,22 +574,25 @@ flowchart TD
     erase["Erase every whole stroke within 10 units"]
     done["On release: simplify the stroke (fitPoints),<br/>record it in SketchHistory, emit sketch(changes)"]
 
-    down --> kind
+    down --> busy
+    busy -- "yes" --> ignore
+    busy -- "no" --> kind
     kind -- "touch" --> finger
-    kind -- "mouse or pen" --> tool
+    kind -- "pen" --> takeover --> tool
+    kind -- "mouse" --> tool
     finger -- "yes: cancel any stroke started" --> pan
     finger -- "no" --> tool
     tool -- "pen" --> pen --> done
     tool -- "eraser" --> erase --> done
 ```
 
-- **Palm rejection**: once a pen has been used, the pen draws and fingers only scroll.
-- **Pinch-zoom**: `touch-action: pinch-zoom` on the layer in sketch mode keeps the page zoomable; one finger draws, and two scroll the board. Mouse wheels and trackpads scroll it natively. The scroll container has `overscroll-behavior: contain`, and `scroll-axis-lock: none` where supported, so scrolling diagonally is not locked to one axis.
-- **Lines**: `perfect-freehand` shapes each stroke into an outline, filled as an SVG path; a pen's pressure varies the width. A finished stroke is simplified (Ramer–Douglas–Peucker), harder for a very long scribble, until it fits the rules' 20,000-character cap.
+- **Palm rejection**: once a pen has been used, the pen draws and fingers only scroll. Fingers that land while a pen draws are ignored, and a pen coming down while a finger draws takes over, dropping what the finger did, since it was most likely the hand holding the pen.
+- **iPadOS gestures**: in sketch mode the layer has `touch-action: none`, and cancels `touchstart` and `touchmove` (non-passive listeners added in `mounted`, since Vue's are passive), so the browser's gestures never see a touch. Otherwise iPadOS reads a palm beside the pen as a pinch and cancels the stroke, or takes a quick second stroke as a double tap. The board also turns off text selection and the press-and-hold callout (`whiteboard-sheet--sketching`), so a press is not read as selecting the writing under the sketch. This follows the notepad's sketch pad in `plain-html-toolbox`. The page cannot be pinch-zoomed while sketching; one finger draws, and two scroll the board. Mouse wheels and trackpads scroll it natively. The scroll container has `overscroll-behavior: contain`, and `scroll-axis-lock: none` where supported, so scrolling diagonally is not locked to one axis.
+- **Lines**: `perfect-freehand` shapes each stroke into an outline, filled as an SVG path; a pen's pressure varies the width. A finished stroke is saved exactly as drawn, so it keeps the shape it had while drawing; only a very long scribble is simplified (Ramer–Douglas–Peucker, `fitPoints`), harder and harder until it fits the rules' 20,000-character cap. Simplifying every stroke made them visibly change when the pen lifted: `perfect-freehand` draws sparse points differently, and the simplification ignores pressure.
 - **Eraser and undo**: the eraser removes whole strokes, and one eraser gesture is one undoable step. `SketchHistory` covers drawing and erasing for the current visit, separately from the editor's text undo; undoing an erase adds the same strokes back. Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z, Cmd on macOS) undo and redo in sketch mode, except in a text field.
 - **Tray as a toolbar**: the tray is one `role="toolbar"` tab stop, and the arrow keys, Home and End move between its buttons. Browsers with `focusgroup` do this natively; `installRovingFocus` (`src/utils/rovingFocus.ts`) does it elsewhere.
 
-**Saving strokes**: strokes are their own documents, so they save straight away, separately from the writing, and the board's 500 ms write gap does not apply to them.
+**Saving strokes**: strokes are their own documents, so they save separately from the writing, and the board's 500 ms write gap does not apply to them. They save once sketching pauses: 2 seconds (`SKETCH_SAVE_DEBOUNCE_MS`) after the last change, and never while a stroke or eraser sweep is under way, so saving does not compete with drawing. `SketchLayer` reports each stroke's start and end (`stroking`), and `BoardView` holds the save while one runs.
 
 ```mermaid
 sequenceDiagram
@@ -596,10 +602,17 @@ sequenceDiagram
     participant Store as boards store
     participant Repo as SketchRepository
 
-    User->>Sheet: Draws, erases, undoes or redoes
+    User->>Sheet: Puts the pen down
+    Sheet->>View: stroking(true)
+    View->>View: Hold off saving (cancel saveSketchLater)
+    User->>Sheet: Lifts it, having drawn or erased<br/>(or undoes or redoes, with no stroking)
     Sheet->>View: sketch(changes, strokeCount)
     View->>View: Queue the changes, dropping a waiting add<br/>when its stroke is removed before it saves
-    View->>View: hasSketches = strokeCount > 0,<br/>saved with the writing's next debounced save
+    View->>View: hasSketches = strokeCount > 0
+    Sheet->>View: stroking(false)
+    View->>View: saveSketchLater: wait 2 s with the pen up,<br/>restarting on the next change
+
+    Note over View: After the pause, save the board's hasSketches<br/>with the writing (save), and the queue (saveStrokes)
 
     loop Until the queue is empty
         View->>Store: addStroke or removeStroke
@@ -678,7 +691,7 @@ Last updated 2026-12-07.
 
 **Next**
 
-- Sketch mode (issue #20) is built on `feature/sketching`, replacing PRs #17 and #19. Before merging: try it on a real iPad and phone (finger drawing, Apple Pencil pressure, palm rejection, two-finger scrolling against pinch-zoom), then deploy the app and the strokes rules together (`npm run deploy`), since the app cannot save strokes under the old rules.
+- Sketch mode (issue #20) is built on `feature/sketching`, replacing PRs #17 and #19. Before merging: try it on a real iPad and phone (finger drawing, Apple Pencil pressure, palm rejection, quick successive strokes, no text selected by a press, two-finger scrolling), then deploy the app and the strokes rules together (`npm run deploy`), since the app cannot save strokes under the old rules.
 - Move the toolchain to Vite+ (Oxfmt, Oxlint, `vp test`), keeping ESLint for Vue files only: issue #47.
 
 **Later**

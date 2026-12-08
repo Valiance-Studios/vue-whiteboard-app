@@ -77,8 +77,10 @@
             aria-label="Sketch history"
           >
             <v-btn
+              class="marker-tray__history-button"
+              :style="{'--history-color': undoColor}"
               icon="mdi-undo"
-              variant="text"
+              variant="flat"
               density="comfortable"
               aria-label="Undo sketch"
               title="Undo sketch (Ctrl+Z)"
@@ -86,8 +88,10 @@
               @click="$emit('undo')"
             />
             <v-btn
+              class="marker-tray__history-button"
+              :style="{'--history-color': redoColor}"
               icon="mdi-redo"
-              variant="text"
+              variant="flat"
               density="comfortable"
               aria-label="Redo sketch"
               title="Redo sketch (Ctrl+Y)"
@@ -166,7 +170,7 @@ import type {ComponentPublicInstance, PropType, Raw} from 'vue';
 import {defineComponent, markRaw} from 'vue';
 import MarkerColorPanel from '@/components/MarkerColorPanel.vue';
 import TrayMarker from '@/components/TrayMarker.vue';
-import {CUSTOM_MARKER_NAME, MARKERS} from '@/constants/markers';
+import {CUSTOM_MARKER_NAME, markerColor, MARKERS} from '@/constants/markers';
 import {isHexColor} from '@/utils/color';
 import {installRovingFocus, supportsFocusgroup} from '@/utils/rovingFocus';
 
@@ -235,6 +239,15 @@ export default defineComponent({
   },
 
   computed: {
+    /** Undo in the red marker's ink and redo in the green's, so the two stand out on the ledge. */
+    undoColor(): string {
+      return markerColor('red');
+    },
+
+    redoColor(): string {
+      return markerColor('green');
+    },
+
     customMarkerInHand(): boolean {
       return isHexColor(this.ink);
     },
@@ -330,6 +343,32 @@ $marker-room-bottom: 10px;
 
   &__history {
     display: flex;
+    gap: 8px;
+  }
+
+  // Solid in its color when it can be used; a faint tint of it, with the icon in the color, when it cannot.
+  // Fill as well as color tells the two states apart.
+  &__history-button.v-btn {
+    background: var(--history-color);
+    color: #fff;
+
+    &.v-btn--disabled {
+      background: color-mix(in oklab, var(--history-color) 16%, transparent);
+      color: color-mix(in oklab, var(--history-color) 70%, transparent);
+
+      :deep(.v-btn__overlay) {
+        opacity: 0;
+      }
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid ButtonText;
+
+      &.v-btn--disabled {
+        border-color: GrayText;
+        color: GrayText;
+      }
+    }
   }
 
   // Full-size targets for a finger.

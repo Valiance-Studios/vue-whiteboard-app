@@ -118,10 +118,16 @@ export function sketchBottom(strokes: readonly Stroke[]): number {
 }
 
 /**
- * Simplifies a finished stroke for saving: barely-visible detail goes first, and a very long scribble is
- * simplified further until its encoding fits within `maxLength`, rather than failing to save.
+ * Fits a finished stroke within `maxLength` once encoded. A stroke that fits is kept exactly as drawn, since
+ * simplifying changes how it looks: `perfect-freehand` draws sparse points differently, and the simplification
+ * ignores pressure, which leaves a pen's line lumpy. Only a very long scribble is simplified, more and more
+ * until it fits, rather than failing to save.
  */
 export function fitPoints(points: readonly StrokePoint[], maxLength: number): StrokePoint[] {
+  if (encodePoints(points).length <= maxLength) {
+    return [...points];
+  }
+
   let tolerance = 0.5;
   let fitted = simplifyPoints(points, tolerance);
 

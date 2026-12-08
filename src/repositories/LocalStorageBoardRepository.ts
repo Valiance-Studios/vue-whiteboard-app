@@ -1,6 +1,7 @@
 import type {AuditStamp, Board, BoardUpdateInput, InkRun, NewBoardInput, SeedBoard} from '@/types/board';
 import type {BoardRepository} from './BoardRepository';
 
+import {createId} from '@/utils/id';
 import {normalizeInks} from '@/utils/inks';
 import {toSearchable} from '@/utils/search';
 import {clearAllDemoStrokes, clearDemoStrokes} from './LocalStorageSketchRepository';
@@ -103,7 +104,7 @@ export class LocalStorageBoardRepository implements BoardRepository {
     const stamp = this.stamp();
 
     return {
-      id: crypto.randomUUID(),
+      id: createId(),
       title,
       titleSearchable: toSearchable(title),
       content: board.content,
