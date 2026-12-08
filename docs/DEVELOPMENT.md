@@ -44,6 +44,8 @@ Never put real secrets in `VITE_` variables; they end up in the bundle.
 
 ## Testing
 
+CI (`.github/workflows/ci.yml`) runs all of these, with `npm run lint`, `npm run type-check` and `npm run build`, on every pull request and push to `main`; when a run fails, its Playwright report is attached to the run as an artifact. Run them locally before opening a pull request too.
+
 - **Unit tests** (Vitest, jsdom): under `tests/unit/`, mirroring `src/`. `tests/unit/editor/` drives a real Tiptap editor in jsdom; jsdom has no `ClipboardEvent`, so the paste test dispatches the transaction ProseMirror's paste handler would.
 - `tsconfig.vitest.json` inherits the app's `lib` (ES2022 + DOM). The create-vue template's `"lib": []` relied on `jsdom` types this project does not install, which left code under `src/` without ES2022 or DOM types when type-checked for tests.
 - **Emulator tests** (Vitest + `@firebase/rules-unit-testing`, `npm run test:emulator`): run in Node against the Firestore emulator with rules enforced. These run against `(default)` rather than the named database, because `@firebase/rules-unit-testing` cannot target a named one. That is harmless: the suite uploads `firestore.rules` to the emulator itself, so it tests the same rules file that is deployed. Dev and the E2E tests do use the named database, so the `getFirestore(app, id)` path is covered.

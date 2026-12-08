@@ -83,7 +83,7 @@ Each kind of content has one home. Link to it rather than repeating it.
 | `ARCHITECTURE.md` | How the system is designed, all the Mermaid diagrams, and Project Status. |
 | `docs/UI.md` | What each page does and how it looks. |
 | `docs/DEVELOPMENT.md` | Machine setup, running locally, env files, tests, linting, known quirks. |
-| `docs/DEPLOYMENT.md` | Deploying, and App Check console setup and debug tokens. |
+| `docs/DEPLOYMENT.md` | Releasing through CI, deploying, code scanning, and App Check console setup and debug tokens. |
 
 ### Mermaid Diagrams
 
@@ -105,5 +105,5 @@ Mermaid diagrams in `ARCHITECTURE.md` are required, not optional, and a stale di
 * Keep the documentation up to date as part of each change (see "Documentation"), including the "Project Status" section of `ARCHITECTURE.md`. That file is the main handoff document between sessions.
 * Work on a feature branch (e.g. `feature/<name>`) per step, never directly on `main`. The user reviews and merges pull requests, and may push follow-up tweaks to the branch.
 * Only commit, push, or open a pull request when asked.
-* Before opening a pull request, run `npm run lint`, `npm run type-check`, `npm run build`, `npx vitest run`, `npm run test:emulator`, and `npm run test:e2e`.
+* Before opening a pull request, run `npm run lint`, `npm run type-check`, `npm run build`, `npx vitest run`, `npm run test:emulator`, and `npm run test:e2e`. CI (`.github/workflows/ci.yml`) runs them too, on every pull request, and merging to `main` releases to the dev project, so a pull request must be ready to release before it merges.
 * Pull request descriptions include a Summary, a Test plan checklist, and Notes for decisions or caveats.

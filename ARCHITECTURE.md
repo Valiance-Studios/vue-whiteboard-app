@@ -10,7 +10,7 @@ How the app is put together, and the main handoff document between sessions. Cur
 | **ARCHITECTURE.md** (this file) | How the system is designed, with diagrams: layers, sessions, data, security, saving, demo mode, delivery, status. |
 | [docs/UI.md](docs/UI.md) | What each page does and how it looks: views, app bar, responsive behavior, theming. |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Machine setup, running locally, env files, tests, linting, known quirks. |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploying, and App Check console setup and debug tokens. |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Releasing through CI, deploying by hand, code scanning, and App Check console setup and debug tokens. |
 
 ## System Overview
 
@@ -57,6 +57,7 @@ flowchart LR
 - Firebase Authentication (Google sign-in), Firestore (cloud database), App Check and Hosting
 - Vite (build tooling): a single app, with no monorepo or workspace, since no backend services are planned
 - Vitest + Vue Test Utils (unit testing), Playwright (end-to-end testing), ESLint 10 (linting)
+- GitHub Actions (checks and releases), CodeQL default setup (code scanning)
 
 ### Diagram Index
 
@@ -78,7 +79,7 @@ Every diagram in this file, and what it depends on. A change to these sources up
 | Sketch input | [Sketching](#sketching) | `src/components/SketchLayer.vue`, `src/sketch/`, `src/components/MarkerTray.vue` |
 | Stroke saving | [Sketching](#sketching) | `onSketch`, `onStroking` and the stroke queue in `src/views/BoardView.vue`, the `stroking` event in `src/components/SketchLayer.vue`, `SketchRepository`, `src/stores/boards.ts` |
 | Commands and backends | [Environments and Delivery](#environments-and-delivery) | `package.json` scripts, `.env.*`, `playwright.config.ts`, `vitest*.config.ts`, `scripts/with-emulators.ts` |
-| Deploy pipeline | [Environments and Delivery](#environments-and-delivery) | `firebase.json`, `.firebaserc`, deploy scripts, `scripts/check-firebase-config.ts` |
+| Deploy pipeline | [Environments and Delivery](#environments-and-delivery) | `.github/workflows/`, the deploy service account and identity pool, `firebase.json`, `.firebaserc`, deploy scripts, `scripts/check-firebase-config.ts` |
 
 ## Application Layers
 
@@ -645,7 +646,7 @@ Visitors can use the app without an account, with their boards kept in this brow
 
 ## Environments and Delivery
 
-Each command runs in one Vite mode, and that mode's env file decides which backend it reaches. Only `dev:staging` and deploys touch real infrastructure. Details are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Each command runs in one Vite mode, and that mode's env file decides which backend it reaches. Only `dev:staging` and deploys (by hand or from CI) touch real infrastructure. Details are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ```mermaid
 flowchart LR
@@ -674,23 +675,38 @@ flowchart LR
     devStaging -- ".env.staging" --> real
 ```
 
-Deploys are manual. The predeploy steps run for every deploy that includes Hosting, whichever npm script started it:
+Merging to `main` releases: CI checks every pull request and every push to `main`, and a push to `main` that passes deploys to the dev project. `npm run deploy` does the same deploy by hand, for trying a branch. The predeploy steps run for every deploy that includes Hosting, whichever started it:
 
 ```mermaid
 flowchart TD
-    start["npm run deploy"] --> check["scripts/check-firebase-config.ts<br/>for the staging mode"]
+    pr["Pull request"] --> ci
+    push["Push to main<br/>(a merged pull request)"] --> ci
+    subgraph ci["ci.yml"]
+        checks["checks<br/>lint, type-check, build, vitest run"]
+        emuTests["emulator-tests<br/>test:emulator, test:e2e"]
+    end
+    ci -- "push to main,<br/>both jobs passed" --> deployJob["deploy-staging, calling deploy.yml<br/>(GitHub environment staging)"]
+    deployJob --> wif["Workload Identity Federation<br/>pool github, provider vue-whiteboard-app<br/>this repository's main only"]
+    wif --> sa["sa-wb-github-deploy-dev"]
+    sa --> fbDeploy
+    byHand["npm run deploy<br/>(by hand)"] --> fbDeploy
+
+    fbDeploy["firebase deploy<br/>--only hosting,firestore"] --> check["scripts/check-firebase-config.ts<br/>for the staging mode"]
     check -- "config or site key missing,<br/>emulators on, or debug token set" --> abort["Deploy refused"]
     check -- ok --> build["npm run build:staging<br/>vue-tsc, then a Vite build<br/>in the staging mode"]
     build --> hosting["Hosting site<br/>vs-valiance-studios-dev-whiteboard"]
-    start --> rules["firestore.rules and indexes<br/>database vue-whiteboard-app only"]
+    fbDeploy --> rules["firestore.rules and indexes<br/>database vue-whiteboard-app only"]
 ```
+
+CodeQL also scans pull requests and `main` through GitHub's default setup, outside these workflows (see "Code Scanning" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#code-scanning)).
 
 ## Project Status
 
-Last updated 2026-12-07.
+Last updated 2026-12-08.
 
 **Next**
 
+- GitHub Actions (issue #50) are built on `feature/github-actions`: checks on pull requests, and a release to the dev project on pushes to `main`. Workload Identity Federation (pool `github`, provider `vue-whiteboard-app`), the deploy account `sa-wb-github-deploy-dev` and the `staging` environment are set up (2026-12-08). The first release after merging is the first real test of the deploy account's roles. After it merges, turn on CodeQL's default setup.
 - Sketch mode (issue #20) is built on `feature/sketching`, replacing PRs #17 and #19. It has been tried on an M1 iPad Air with an Apple Pencil. Before merging: try it on a phone (finger drawing, two-finger scrolling), then deploy the app and the strokes rules together (`npm run deploy`), since the app cannot save strokes under the old rules.
 - Move the toolchain to Vite+ (Oxfmt, Oxlint, `vp test`), keeping ESLint for Vue files only: issue #47.
 
