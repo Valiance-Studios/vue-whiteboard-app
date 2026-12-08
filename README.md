@@ -63,4 +63,4 @@ To run locally against the hosted Firebase project instead, use `npm run dev:sta
 - [ARCHITECTURE.md](ARCHITECTURE.md): the design, with diagrams, covering the layers, sign-in, data model, security, saving and demo mode.
 - [docs/UI.md](docs/UI.md): what each page does and how it looks.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): setup, env files, testing and known quirks.
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): deploying, and setting up App Check.
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): releasing, deploying, and setting up App Check.

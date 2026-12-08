@@ -1,0 +1,58 @@
+name: Deploy
+
+# Deploys Hosting and the Firestore rules and indexes to one project. ci.yml calls it on pushes to main. It signs in
+# to Google Cloud through Workload Identity Federation, which trusts only this repository's main branch, so there is
+# no key to store or leak. See "Releasing" in docs/DEPLOYMENT.md.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: The GitHub environment, which records the deployment.
+        required: true
+        type: string
+      url:
+        description: The deployed site, shown with the deployment.
+        required: true
+        type: string
+      project:
+        description: The Firebase project id.
+        required: true
+        type: string
+      project-number:
+        description: The project's number, which names its identity pool.
+        required: true
+        type: string
+      service-account:
+        description: The deploy service account's name, without its domain.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.project }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/${{ inputs.project-number }}/locations/global/workloadIdentityPools/github/providers/vue-whiteboard-app
+          service_account: ${{ inputs.service-account }}@${{ inputs.project }}.iam.gserviceaccount.com
+
+      # The same checks and build as a deploy from a laptop: firebase.json's predeploy hooks run
+      # check-firebase-config.ts, which refuses an App Check debug token, and then build:staging.
+      - run: npx firebase deploy --project ${{ inputs.project }} --only hosting,firestore --non-interactive
