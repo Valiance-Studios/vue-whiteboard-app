@@ -740,7 +740,6 @@ Last updated 2026-12-08.
 
 **Next**
 
-- Opening a board from its card morphs it into the board with a view transition (issue #46), on `feature/board-view-transition`. Before merging: try it in Safari 18+ and on an iPhone or iPad, including a swipe back, which should not morph.
 
 **Later**
 
@@ -752,6 +751,7 @@ Last updated 2026-12-08.
 
 *Boards*
 
+- Opening a board from its card morphs the card's preview into the board with a view transition, and back again, focusing the card on return; skipped with reduced motion. Tried on desktop, iPad and a phone (2026-12-08).
 - Sketch mode: a Text/Sketch switch on the tray, with pen, eraser, undo and redo; mouse, finger and pen input with pen pressure and palm rejection; strokes saved one document each in a `strokes` subcollection (or `localStorage` in demo mode); a sketch icon on collection cards. Sketched boards lay their writing out in an em-based column that wraps identically on every screen. The marker font is bundled (Caveat Brush).
 
 - Board data layer (`BoardRepository`) and the boards store.
