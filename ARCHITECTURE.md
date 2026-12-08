@@ -67,7 +67,8 @@ Every diagram in this file, and what it depends on. A change to these sources up
 | --- | --- | --- |
 | System context | [System Overview](#system-overview) | Firebase services, external services, `src/firebase/` |
 | Application layers | [Application Layers](#application-layers) | Dependencies between folders under `src/`, new top-level folders |
-| Route guard | [Routing](#routing) | `src/router/` |
+| Route guard | [Routing](#routing) | `src/router/guards.ts`, `src/router/routes.ts` |
+| Board transition | [Opening a Board](#opening-a-board) | `src/router/boardTransition.ts`, the transition styles in `src/styles/main.scss`, `BoardView`'s leave guard |
 | Sign-in sequence | [Sign-In and the Access Check](#sign-in-and-the-access-check) | `src/stores/auth.ts`, `src/firebase/access.ts`, `src/views/LoginView.vue` |
 | Session states | [Session Lifecycle](#session-lifecycle) | `src/stores/auth.ts`, `src/demo/DemoProfileStorage.ts`, `src/types/session.ts` |
 | Repository classes | [Data Access](#data-access) | `src/repositories/`, the data actions in `src/stores/boards.ts` and `src/stores/settings.ts` |
@@ -157,6 +158,39 @@ flowchart TD
 ```
 
 After sign-in, `LoginView` returns to the `redirect` path, accepting only in-app paths (starting with `/` but not `//`) to avoid open redirects.
+
+### Opening a Board
+
+Opening a board from its card morphs the card's preview into the board's sheet, and going back morphs the sheet into the card, with the View Transitions API (`installBoardTransition`, `src/router/boardTransition.ts`). It runs in a `beforeResolve` hook, after `BoardView`'s leave guard has saved the writing, and only for navigations between `/boards` and `/boards/:id`. The two elements share the `view-transition-name` `board`, and only during the transition, so there is never more than one element with it. The rest of the page swaps at once (`src/styles/main.scss`). The sheet appears only once the board has loaded, so the transition waits up to a second for it, with the old page frozen; a slower load goes ahead without the morph.
+
+Without the API, with reduced motion, or after a back swipe the browser animated itself (`PopStateEvent.hasUAVisualTransition`, as Safari does), the route changes as before. Either way, returning to the collection focuses the board's card link, as the link or back button that had focus is gone. Opening a board leaves focus to its editor, which takes it as it mounts.
+
+```mermaid
+sequenceDiagram
+    participant Router
+    participant Hook as installBoardTransition
+    participant Doc as document
+    participant Views as Vue views
+    Router->>Hook: beforeResolve(to, from)
+    Hook->>Hook: boardTransitionPair(to, from)
+    alt no API, reduced motion or browser-animated back
+        Hook-->>Router: continue
+        Hook->>Doc: focus the card link (going back)
+    else animate
+        Hook->>Doc: name the leaving element "board"
+        Hook->>Doc: startViewTransition(update)
+        Doc->>Doc: capture the old state
+        Doc->>Hook: update()
+        Hook->>Doc: clear the leaving element's name
+        Hook-->>Router: continue
+        Router->>Views: render the new route
+        Hook->>Doc: wait up to 1 s for the entering element
+        Hook->>Doc: name it "board"
+        Doc->>Doc: capture the new state and morph the pair
+        Doc-->>Hook: finished
+        Hook->>Doc: clear the name, focus the card link (going back)
+    end
+```
 
 ### Sign-In and the Access Check
 
@@ -706,7 +740,7 @@ Last updated 2026-12-08.
 
 **Next**
 
-- Animate opening a board from its card with a view transition: issue #46.
+- Opening a board from its card morphs it into the board with a view transition (issue #46), on `feature/board-view-transition`. Before merging: try it in Safari 18+ and on an iPhone or iPad, including a swipe back, which should not morph.
 
 **Later**
 

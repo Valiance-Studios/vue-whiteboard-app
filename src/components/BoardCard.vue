@@ -1,6 +1,7 @@
 <template>
   <v-card
     class="board-card"
+    :data-board-id="board.id"
     rounded="xl"
     elevation="0"
     border
