@@ -691,7 +691,7 @@ Last updated 2026-12-07.
 
 **Next**
 
-- Sketch mode (issue #20) is built on `feature/sketching`, replacing PRs #17 and #19. Before merging: try it on a real iPad and phone (finger drawing, Apple Pencil pressure, palm rejection, quick successive strokes, no text selected by a press, two-finger scrolling), then deploy the app and the strokes rules together (`npm run deploy`), since the app cannot save strokes under the old rules.
+- Sketch mode (issue #20) is built on `feature/sketching`, replacing PRs #17 and #19. It has been tried on an M1 iPad Air with an Apple Pencil. Before merging: try it on a phone (finger drawing, two-finger scrolling), then deploy the app and the strokes rules together (`npm run deploy`), since the app cannot save strokes under the old rules.
 - Move the toolchain to Vite+ (Oxfmt, Oxlint, `vp test`), keeping ESLint for Vue files only: issue #47.
 
 **Later**
