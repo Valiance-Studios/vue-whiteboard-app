@@ -1,6 +1,6 @@
 import type {SeedBoard} from '@/types/board';
 
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {clearDemoBoards, LocalStorageBoardRepository} from '@/repositories/LocalStorageBoardRepository';
 
 const BOARDS_KEY = 'whiteboard.demo.boards';
@@ -115,6 +115,10 @@ describe('LocalStorageBoardRepository', () => {
   });
 
   describe('seed boards', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it('starts storage that has never held boards with them', async () => {
       const boards = await repository(SEED_BOARDS).list();
 
@@ -123,6 +127,18 @@ describe('LocalStorageBoardRepository', () => {
         {title: 'Plans', content: ''},
       ]);
       expect(boards[0]?.createdAt.uid).toBe('demo');
+    });
+
+    it('stamps them all with the same moment, even when the clock ticks between them', async () => {
+      let tick = 0;
+      vi.spyOn(Date.prototype, 'toISOString').mockImplementation(
+        () => `2026-01-01T00:00:00.${String(tick++).padStart(3, '0')}Z`,
+      );
+
+      const boards = await repository(SEED_BOARDS).list();
+
+      expect(new Set(boards.map((board) => board.createdAt.time.getTime())).size).toBe(1);
+      expect(new Set(boards.map((board) => board.updatedAt.time.getTime())).size).toBe(1);
     });
 
     it('keeps their ids from one read to the next', async () => {
