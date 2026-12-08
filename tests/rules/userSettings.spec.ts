@@ -2,7 +2,7 @@ import type {RulesTestContext, RulesTestEnvironment} from '@firebase/rules-unit-
 import type {Firestore} from 'firebase/firestore';
 
 import {readFileSync} from 'node:fs';
-import {afterAll, beforeAll, beforeEach, describe, it} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, it} from 'vite-plus/test';
 import {assertFails, assertSucceeds, initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {collection, deleteDoc, doc, getDoc, getDocs, setDoc} from 'firebase/firestore';
 

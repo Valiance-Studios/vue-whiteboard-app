@@ -2,7 +2,7 @@ import type {UserSettingsRepository} from '@/repositories';
 import type {SessionUser} from '@/types/session';
 import type {UserSettings} from '@/types/settings';
 
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {createPinia, setActivePinia} from 'pinia';
 import {DEFAULT_CUSTOM_MARKER_COLOR} from '@/constants/markers';
 import {createUserSettingsRepository} from '@/repositories';

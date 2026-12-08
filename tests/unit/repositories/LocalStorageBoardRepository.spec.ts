@@ -1,6 +1,6 @@
 import type {SeedBoard} from '@/types/board';
 
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {clearDemoBoards, LocalStorageBoardRepository} from '@/repositories/LocalStorageBoardRepository';
 
 const BOARDS_KEY = 'whiteboard.demo.boards';

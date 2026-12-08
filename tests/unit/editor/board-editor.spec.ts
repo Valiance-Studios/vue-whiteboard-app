@@ -1,6 +1,6 @@
 import type {BoardWriting} from '@/types/board';
 
-import {afterEach, describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it} from 'vite-plus/test';
 import {Editor} from '@tiptap/core';
 import {boardExtensions, fromEditorDoc, toEditorContent} from '@/editor';
 import {BOARD_CONTENT_MAX_LENGTH} from '@/constants/board';

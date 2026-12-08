@@ -8,7 +8,7 @@
  * so it covers every deploy regardless of which npm script started it. `npm run build` stays
  * usable without credentials, since it is also the project's type and bundle check.
  */
-import {loadEnv} from 'vite';
+import {loadEnv} from 'vite-plus';
 
 const REQUIRED = [
   'VITE_FIREBASE_API_KEY',

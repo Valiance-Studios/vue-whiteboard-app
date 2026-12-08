@@ -1,6 +1,6 @@
 import type {Stroke, StrokePoint} from '@/types/sketch';
 
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it} from 'vite-plus/test';
 import {decodePoints, encodePoints, fitPoints, simplifyPoints, sketchBottom, strokeHitsPoint} from '@/utils/strokes';
 
 function stroke(points: StrokePoint[]): Stroke {

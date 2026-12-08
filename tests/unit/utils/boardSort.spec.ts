@@ -1,6 +1,6 @@
 import type {Board} from '@/types/board';
 
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it} from 'vite-plus/test';
 import {BoardSortField, DEFAULT_BOARD_SORT, SortDirection, sortBoards} from '@/utils/boardSort';
 
 function makeBoard(id: string, title: string, createdAt: string, updatedAt: string): Board {

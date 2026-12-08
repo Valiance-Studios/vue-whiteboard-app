@@ -3,7 +3,7 @@ import type {Stroke} from '@/types/sketch';
 import type {Firestore} from 'firebase/firestore';
 
 import {readFileSync} from 'node:fs';
-import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vite-plus/test';
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {collection, doc, getDocs, setDoc} from 'firebase/firestore';
 import {FirestoreBoardRepository} from '@/repositories/FirestoreBoardRepository';

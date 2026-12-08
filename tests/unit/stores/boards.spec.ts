@@ -1,7 +1,7 @@
 import type {Board} from '@/types/board';
 import type {BoardRepository, SketchRepository} from '@/repositories';
 
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {createPinia, setActivePinia} from 'pinia';
 import {createBoardRepository, createSketchRepository} from '@/repositories';
 import {useAuthStore} from '@/stores/auth';

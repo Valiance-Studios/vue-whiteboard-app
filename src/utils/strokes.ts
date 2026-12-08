@@ -63,7 +63,7 @@ function distanceToSegment([px, py]: readonly number[], [ax, ay]: readonly numbe
  */
 function pointSignificance(points: readonly StrokePoint[]): number[] {
   const last = points.length - 1;
-  const significance = new Array<number>(points.length).fill(0);
+  const significance: number[] = Array.from({length: points.length}, () => 0);
   significance[0] = Infinity;
   significance[last] = Infinity;
   const ranges: [start: number, end: number, cap: number][] = [[0, last, Infinity]];

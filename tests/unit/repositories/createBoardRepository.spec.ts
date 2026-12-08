@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {SAMPLE_BOARDS} from '@/demo/sampleBoards';
 import {createBoardRepository, createSketchRepository, createUserSettingsRepository} from '@/repositories';
 import {FirestoreBoardRepository} from '@/repositories/FirestoreBoardRepository';

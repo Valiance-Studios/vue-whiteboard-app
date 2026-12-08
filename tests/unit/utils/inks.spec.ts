@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it} from 'vite-plus/test';
 import {decodeInks, encodeInks, inkSegments, isSameWriting, normalizeInks, writingFromSegments} from '@/utils/inks';
 
 describe('normalizeInks', () => {
