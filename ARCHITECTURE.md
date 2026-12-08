@@ -740,10 +740,11 @@ Last updated 2026-12-08.
 
 **Next**
 
+- Serve security headers from Firebase Hosting: issue #45.
 
 **Later**
 
-- From the Modern Web Guidance skill: announce board sorting to screen readers (#42), follow the OS text-size setting (#43), make the app installable (#44) and security headers on Hosting (#45).
+- From the Modern Web Guidance skill: announce board sorting to screen readers (#42), follow the OS text-size setting (#43) and make the app installable (#44).
 - Sketch mode follow-ups, if wanted: a sketch preview on collection cards, erasing parts of strokes, one undo for text and sketches together.
 - A production Firebase project, if wanted: another alias in `.firebaserc`, filling in `.env.production`, and `production`-mode deploy scripts (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
