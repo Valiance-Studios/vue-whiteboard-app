@@ -2,9 +2,7 @@
   <v-container class="py-8">
     <div class="collection-header mb-7">
       <div class="collection-header__title">
-        <h1 class="text-h4 font-weight-bold ma-0">
-          My Boards
-        </h1>
+        <h1 class="text-h4 font-weight-bold ma-0">My Boards</h1>
         <p
           v-if="boardCountText"
           class="text-body-2 text-medium-emphasis ma-0"
@@ -291,7 +289,9 @@ export default defineComponent({
   font-weight: 600;
   color: rgb(var(--v-theme-primary));
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 
   &:hover {
     border-color: rgb(var(--v-theme-primary));

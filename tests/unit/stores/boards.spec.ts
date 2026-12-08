@@ -16,7 +16,16 @@ const SESSION_USER = {uid: 'u1', kind: 'google' as const, displayName: 'Test', e
 function makeBoard(id: string, title: string, updatedAt = '2026-01-01T00:00:00Z'): Board {
   const createdAt = {uid: 'u1', time: new Date('2026-01-01T00:00:00Z')};
 
-  return {id, title, titleSearchable: title.toLowerCase(), content: '', inks: [], hasSketches: false, createdAt, updatedAt: {uid: 'u1', time: new Date(updatedAt)}};
+  return {
+    id,
+    title,
+    titleSearchable: title.toLowerCase(),
+    content: '',
+    inks: [],
+    hasSketches: false,
+    createdAt,
+    updatedAt: {uid: 'u1', time: new Date(updatedAt)},
+  };
 }
 
 function titlesOf(boards: Board[]): string[] {
@@ -38,7 +47,7 @@ describe('boards store', () => {
   });
 
   describe('load', () => {
-    it('stores all of the user\'s boards', async () => {
+    it("stores all of the user's boards", async () => {
       const boards = [makeBoard('1', 'Alpha')];
       repository.list.mockResolvedValue(boards);
       const store = useBoardsStore();
@@ -63,9 +72,11 @@ describe('boards store', () => {
 
     it('discards results if the session changed while loading', async () => {
       let resolveList!: (boards: Board[]) => void;
-      repository.list.mockReturnValue(new Promise<Board[]>((resolve) => {
-        resolveList = resolve;
-      }));
+      repository.list.mockReturnValue(
+        new Promise<Board[]>((resolve) => {
+          resolveList = resolve;
+        }),
+      );
       const store = useBoardsStore();
 
       const loading = store.load();
@@ -89,7 +100,13 @@ describe('boards store', () => {
     });
 
     it('sorts boards updated at the same time by title (case-insensitive, numeric-aware)', () => {
-      expect(titlesOf(useBoardsStore().visibleBoards)).toEqual(['Project Alpha', 'project beta', 'Retro Notes', 'Sprint 9', 'Sprint 10']);
+      expect(titlesOf(useBoardsStore().visibleBoards)).toEqual([
+        'Project Alpha',
+        'project beta',
+        'Retro Notes',
+        'Sprint 9',
+        'Sprint 10',
+      ]);
     });
 
     it('returns the most recently updated boards first', () => {
@@ -208,7 +225,13 @@ describe('boards store', () => {
   });
 
   it('loads, adds and removes strokes through the sketch repository', async () => {
-    const stroke = {id: 's1', ink: 'red' as const, pen: false, points: [[1, 2, 0.5] as [number, number, number]], drawnAt: 1};
+    const stroke = {
+      id: 's1',
+      ink: 'red' as const,
+      pen: false,
+      points: [[1, 2, 0.5] as [number, number, number]],
+      drawnAt: 1,
+    };
     sketches.list.mockResolvedValue([stroke]);
     const store = useBoardsStore();
 
@@ -224,7 +247,9 @@ describe('boards store', () => {
   it('propagates a failed save to the caller', async () => {
     repository.update.mockRejectedValue(new Error('permission-denied'));
 
-    await expect(useBoardsStore().saveBoardWriting('1', {content: 'Milk, eggs', inks: [], hasSketches: false})).rejects.toThrow('permission-denied');
+    await expect(
+      useBoardsStore().saveBoardWriting('1', {content: 'Milk, eggs', inks: [], hasSketches: false}),
+    ).rejects.toThrow('permission-denied');
   });
 
   it('refuses to access boards without a session', async () => {

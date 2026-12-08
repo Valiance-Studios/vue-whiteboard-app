@@ -11,9 +11,15 @@ import type {EmulatorAccount} from './emulator-admin.ts';
 
 import {allowEmail, createGoogleAccount, PLACEHOLDER_PHOTO_URL} from './emulator-admin.ts';
 
-const DEV_ACCOUNT: EmulatorAccount = {email: 'dev@example.com', displayName: 'Dev User', photoUrl: PLACEHOLDER_PHOTO_URL};
+const DEV_ACCOUNT: EmulatorAccount = {
+  email: 'dev@example.com',
+  displayName: 'Dev User',
+  photoUrl: PLACEHOLDER_PHOTO_URL,
+};
 
 await createGoogleAccount(DEV_ACCOUNT);
 await allowEmail(DEV_ACCOUNT.email);
 
-console.log(`Seeded ${DEV_ACCOUNT.displayName} (${DEV_ACCOUNT.email}): pick it under "Choose an account" in the sign-in popup.`);
+console.log(
+  `Seeded ${DEV_ACCOUNT.displayName} (${DEV_ACCOUNT.email}): pick it under "Choose an account" in the sign-in popup.`,
+);

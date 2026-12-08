@@ -52,7 +52,8 @@
             <span
               v-else
               class="text-subtitle-2 font-weight-bold"
-            >{{ userInitial }}</span>
+              >{{ userInitial }}</span
+            >
           </v-avatar>
           <span class="app-user-name text-body-2 me-3 d-none d-lg-inline">{{ userName }}</span>
           <v-chip
@@ -134,7 +135,7 @@ export default defineComponent({
   },
 
   watch: {
-    sessionUid: {
+    'sessionUid': {
       handler(): void {
         void this.settingsStore.load();
       },

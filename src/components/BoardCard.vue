@@ -14,7 +14,8 @@
           v-for="(segment, index) in previewSegments"
           :key="index"
           :style="{color: segment.color}"
-        >{{ segment.text }}</span>
+          >{{ segment.text }}</span
+        >
       </p>
       <p
         v-else
@@ -111,8 +112,10 @@ export default defineComponent({
     },
 
     previewSegments(): PreviewSegment[] {
-      return inkSegments(this.board.content.slice(0, PREVIEW_LENGTH), this.board.inks)
-        .map((segment) => ({...segment, color: markerColor(segment.ink)}));
+      return inkSegments(this.board.content.slice(0, PREVIEW_LENGTH), this.board.inks).map((segment) => ({
+        ...segment,
+        color: markerColor(segment.ink),
+      }));
     },
 
     updatedAt(): string {
@@ -137,7 +140,9 @@ export default defineComponent({
   flex-direction: column;
   gap: 14px;
   padding: 12px 12px 16px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:hover {
     transform: translateY(-3px);

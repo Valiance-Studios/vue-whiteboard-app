@@ -27,8 +27,9 @@ export function clearDemoStrokes(storage: Storage, boardId: string): void {
 
 /** Deletes the strokes of every demo board, e.g. when someone new starts demo mode in the same browser. */
 export function clearAllDemoStrokes(storage: Storage): void {
-  const keys = Array.from({length: storage.length}, (_, i) => storage.key(i))
-    .filter((key): key is string => key?.startsWith(STROKES_KEY_PREFIX) ?? false);
+  const keys = Array.from({length: storage.length}, (_, i) => storage.key(i)).filter(
+    (key): key is string => key?.startsWith(STROKES_KEY_PREFIX) ?? false,
+  );
 
   for (const key of keys) {
     storage.removeItem(key);
@@ -46,7 +47,7 @@ export class LocalStorageSketchRepository implements SketchRepository {
   private read(boardId: string): StoredStroke[] {
     const strokes: unknown = JSON.parse(this.storage.getItem(strokesKey(boardId)) ?? '[]');
 
-    return Array.isArray(strokes) ? strokes as StoredStroke[] : [];
+    return Array.isArray(strokes) ? (strokes as StoredStroke[]) : [];
   }
 
   /** Throws if storage is full, which surfaces as a failed save. */
@@ -69,7 +70,13 @@ export class LocalStorageSketchRepository implements SketchRepository {
 
   async add(boardId: string, stroke: Stroke): Promise<void> {
     const strokes = this.read(boardId).filter((stored) => stored.id !== stroke.id);
-    strokes.push({id: stroke.id, ink: stroke.ink, pen: stroke.pen, points: encodePoints(stroke.points), drawnAt: stroke.drawnAt});
+    strokes.push({
+      id: stroke.id,
+      ink: stroke.ink,
+      pen: stroke.pen,
+      points: encodePoints(stroke.points),
+      drawnAt: stroke.drawnAt,
+    });
 
     this.write(boardId, strokes);
   }
@@ -82,6 +89,9 @@ export class LocalStorageSketchRepository implements SketchRepository {
       throw new Error(`Stroke ${strokeId} does not exist.`);
     }
 
-    this.write(boardId, strokes.filter((stored) => stored.id !== strokeId));
+    this.write(
+      boardId,
+      strokes.filter((stored) => stored.id !== strokeId),
+    );
   }
 }

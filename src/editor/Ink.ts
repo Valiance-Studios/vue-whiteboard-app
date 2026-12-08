@@ -60,21 +60,23 @@ export const Ink = Mark.create<Record<string, never>, InkStorage>({
 
   addCommands() {
     return {
-      setInk: (ink) => ({tr, dispatch}) => {
-        if (dispatch) {
-          this.storage.current = ink;
-          const mark = this.type.create({ink});
-          const {from, to, empty} = tr.selection;
+      setInk:
+        (ink) =>
+        ({tr, dispatch}) => {
+          if (dispatch) {
+            this.storage.current = ink;
+            const mark = this.type.create({ink});
+            const {from, to, empty} = tr.selection;
 
-          if (!empty) {
-            tr.addMark(from, to, mark);
+            if (!empty) {
+              tr.addMark(from, to, mark);
+            }
+
+            tr.setStoredMarks([mark]);
           }
 
-          tr.setStoredMarks([mark]);
-        }
-
-        return true;
-      },
+          return true;
+        },
     };
   },
 
@@ -98,7 +100,9 @@ export const Ink = Mark.create<Record<string, never>, InkStorage>({
           let changed = false;
 
           if (transactions.some((transaction) => transaction.docChanged)) {
-            const recolorAll = transactions.some((transaction) => INSERTING_UI_EVENTS.has(transaction.getMeta('uiEvent') as string));
+            const recolorAll = transactions.some((transaction) =>
+              INSERTING_UI_EVENTS.has(transaction.getMeta('uiEvent') as string),
+            );
 
             for (const {newRange} of getChangedRanges(combineTransactionSteps(oldState.doc, [...transactions]))) {
               newState.doc.nodesBetween(newRange.from, newRange.to, (node, pos) => {

@@ -86,7 +86,7 @@ export class LocalStorageBoardRepository implements BoardRepository {
 
     const boards: unknown = JSON.parse(stored);
 
-    return Array.isArray(boards) ? boards as StoredBoard[] : [];
+    return Array.isArray(boards) ? (boards as StoredBoard[]) : [];
   }
 
   private seed(): StoredBoard[] {

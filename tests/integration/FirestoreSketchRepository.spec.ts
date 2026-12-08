@@ -18,11 +18,22 @@ const OTHER = 'bob';
 let testEnv: RulesTestEnvironment;
 
 function firestoreFor(uid: string): Firestore {
-  return testEnv.authenticatedContext(uid, {email: `${uid}@example.com`, email_verified: true}).firestore() as unknown as Firestore;
+  return testEnv
+    .authenticatedContext(uid, {email: `${uid}@example.com`, email_verified: true})
+    .firestore() as unknown as Firestore;
 }
 
 function stroke(id: string, drawnAt: number): Stroke {
-  return {id, ink: 'purple', pen: true, points: [[12.5, 40, 0.3], [20, 44.5, 0.8]], drawnAt};
+  return {
+    id,
+    ink: 'purple',
+    pen: true,
+    points: [
+      [12.5, 40, 0.3],
+      [20, 44.5, 0.8],
+    ],
+    drawnAt,
+  };
 }
 
 beforeAll(async () => {
@@ -67,13 +78,15 @@ describe('FirestoreSketchRepository', () => {
     await expect(sketches.list(boardId)).resolves.toHaveLength(1);
   });
 
-  it('rejects adding a stroke to another user\'s board', async () => {
+  it("rejects adding a stroke to another user's board", async () => {
     const boardId = await new FirestoreBoardRepository(firestoreFor(OTHER), OTHER).create({title: 'Bob Board'});
 
-    await expect(new FirestoreSketchRepository(firestoreFor(OWNER), OWNER).add(boardId, stroke('a', 1))).rejects.toThrow();
+    await expect(
+      new FirestoreSketchRepository(firestoreFor(OWNER), OWNER).add(boardId, stroke('a', 1)),
+    ).rejects.toThrow();
   });
 
-  it('deletes a board\'s strokes along with the board', async () => {
+  it("deletes a board's strokes along with the board", async () => {
     const boards = new FirestoreBoardRepository(firestoreFor(OWNER), OWNER);
     const boardId = await boards.create({title: 'Short Lived'});
     const sketches = new FirestoreSketchRepository(firestoreFor(OWNER), OWNER);
@@ -83,7 +96,9 @@ describe('FirestoreSketchRepository', () => {
     await boards.delete(boardId);
 
     await testEnv.withSecurityRulesDisabled(async (context) => {
-      const remaining = await getDocs(collection(context.firestore() as unknown as Firestore, 'boards', boardId, 'strokes'));
+      const remaining = await getDocs(
+        collection(context.firestore() as unknown as Firestore, 'boards', boardId, 'strokes'),
+      );
       expect(remaining.size).toBe(0);
     });
   });

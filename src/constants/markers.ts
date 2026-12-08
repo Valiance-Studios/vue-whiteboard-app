@@ -5,7 +5,7 @@ import {isHexColor} from '@/utils/color';
 /** The named marker colors, in tray order, after the RGB marker. Keep in sync with `isValidInks` in `firestore.rules`. */
 export const MARKER_INKS = ['black', 'blue', 'red', 'green', 'purple', 'orange'] as const;
 
-export type NamedInk = typeof MARKER_INKS[number];
+export type NamedInk = (typeof MARKER_INKS)[number];
 
 /** What a stretch of writing is colored with: a named marker, or the exact color the RGB marker had when it was written. */
 export type MarkerInk = NamedInk | HexColor;

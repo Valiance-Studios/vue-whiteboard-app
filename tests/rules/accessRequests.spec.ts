@@ -17,7 +17,11 @@ function firestoreOf(context: RulesTestContext): Firestore {
 }
 
 function db(uid: string | null): Firestore {
-  return firestoreOf(uid ? testEnv.authenticatedContext(uid, {email: `${uid}@example.com`, email_verified: true}) : testEnv.unauthenticatedContext());
+  return firestoreOf(
+    uid
+      ? testEnv.authenticatedContext(uid, {email: `${uid}@example.com`, email_verified: true})
+      : testEnv.unauthenticatedContext(),
+  );
 }
 
 function request(email = EMAIL) {
@@ -71,8 +75,10 @@ describe('accessRequests: writing', () => {
     await assertFails(setDoc(doc(db(STRANGER), 'accessRequests', STRANGER), request('ceo@example.com')));
   });
 
-  it('denies a time other than the server\'s', async () => {
-    await assertFails(setDoc(doc(db(STRANGER), 'accessRequests', STRANGER), {...request(), requestedAt: Timestamp.fromMillis(0)}));
+  it("denies a time other than the server's", async () => {
+    await assertFails(
+      setDoc(doc(db(STRANGER), 'accessRequests', STRANGER), {...request(), requestedAt: Timestamp.fromMillis(0)}),
+    );
   });
 
   it('denies extra fields', async () => {
@@ -80,7 +86,9 @@ describe('accessRequests: writing', () => {
   });
 
   it('denies an overlong display name', async () => {
-    await assertFails(setDoc(doc(db(STRANGER), 'accessRequests', STRANGER), {...request(), displayName: 'x'.repeat(201)}));
+    await assertFails(
+      setDoc(doc(db(STRANGER), 'accessRequests', STRANGER), {...request(), displayName: 'x'.repeat(201)}),
+    );
   });
 
   it('denies unauthenticated requests', async () => {
@@ -105,7 +113,7 @@ describe('accessRequests: reading and deleting', () => {
     await seedRequest(2 * 60_000);
   });
 
-  it('denies reading a request, even one\'s own', async () => {
+  it("denies reading a request, even one's own", async () => {
     await assertFails(getDoc(doc(db(STRANGER), 'accessRequests', STRANGER)));
   });
 

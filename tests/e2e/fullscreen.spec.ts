@@ -19,7 +19,10 @@ function browserIsFullscreen(page: Page): Promise<boolean> {
 }
 
 function sheetIsOnTopAt(page: Page, x: number, y: number): Promise<boolean> {
-  return page.evaluate(([left, top]) => Boolean(document.elementFromPoint(left, top)?.closest('.whiteboard-sheet')), [x, y]);
+  return page.evaluate(
+    ([left, top]) => Boolean(document.elementFromPoint(left, top)?.closest('.whiteboard-sheet')),
+    [x, y],
+  );
 }
 
 test.describe('full screen', () => {
@@ -92,12 +95,18 @@ test.describe('full screen', () => {
     await expect(enterButton(page)).toBeVisible();
   });
 
-  test('stays filling the window when the browser forces an exit straight after entering, as iPad Safari does', async ({page}) => {
+  test('stays filling the window when the browser forces an exit straight after entering, as iPad Safari does', async ({
+    page,
+  }) => {
     // Exits from the event itself, so the test does not depend on how quickly it can follow the browser.
     await page.evaluate(() => {
-      document.addEventListener('fullscreenchange', () => {
-        void document.exitFullscreen();
-      }, {once: true});
+      document.addEventListener(
+        'fullscreenchange',
+        () => {
+          void document.exitFullscreen();
+        },
+        {once: true},
+      );
     });
 
     await enterButton(page).click();

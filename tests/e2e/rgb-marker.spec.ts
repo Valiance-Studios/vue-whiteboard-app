@@ -2,7 +2,16 @@ import type {Page} from '@playwright/test';
 
 import {expect, test} from '@playwright/test';
 import {signIn} from './support/auth';
-import {boardText, colorPanel, createBoard, inkedText, marker, openColorPanel, saveStatus, writeOnBoard} from './support/boards';
+import {
+  boardText,
+  colorPanel,
+  createBoard,
+  inkedText,
+  marker,
+  openColorPanel,
+  saveStatus,
+  writeOnBoard,
+} from './support/boards';
 
 const DEFAULT_COLOR = '#d81b60';
 
@@ -30,7 +39,9 @@ test.describe('RGB marker', () => {
   test('is the first marker on the tray', async ({page}) => {
     await createBoard(page, 'Order');
 
-    await expect(page.getByRole('group', {name: 'Marker color'}).getByRole('button').first()).toHaveAccessibleName('RGB marker');
+    await expect(page.getByRole('group', {name: 'Marker color'}).getByRole('button').first()).toHaveAccessibleName(
+      'RGB marker',
+    );
   });
 
   test('picks the marker on the first click and opens the panel on the second', async ({page}) => {
@@ -161,7 +172,7 @@ test.describe('RGB marker', () => {
     await expect(marker(page, 'Red')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('saves the color to the user\'s settings', async ({page}) => {
+  test("saves the color to the user's settings", async ({page}) => {
     await createBoard(page, 'Saved');
     const panel = await openColorPanel(page);
     await panel.getByLabel('Hex').fill('#123456');
@@ -184,7 +195,7 @@ test.describe('RGB marker', () => {
   });
 });
 
-test('keeps a demo visitor\'s color in this browser', async ({page}) => {
+test("keeps a demo visitor's color in this browser", async ({page}) => {
   await page.goto('/demo');
   await page.getByRole('link', {name: 'A Quick Tour'}).click();
   const panel = await openColorPanel(page);
@@ -200,7 +211,7 @@ test('keeps a demo visitor\'s color in this browser', async ({page}) => {
   await expect(reopened.getByLabel('Hex')).toHaveValue('#123456');
 });
 
-test('saves a signed-in user\'s theme to their settings', async ({page}) => {
+test("saves a signed-in user's theme to their settings", async ({page}) => {
   await page.emulateMedia({colorScheme: 'light'});
   await signIn(page);
 

@@ -26,9 +26,7 @@
           To persist data to the cloud, a user must sign in with a Google account that is allowlisted.
         </p>
 
-        <h3 class="text-subtitle-2 font-weight-bold mb-2">
-          Under the hood
-        </h3>
+        <h3 class="text-subtitle-2 font-weight-bold mb-2">Under the hood</h3>
         <ul class="about-highlights text-body-2 mb-4">
           <li
             v-for="highlight in highlights"
@@ -38,9 +36,7 @@
           </li>
         </ul>
 
-        <h3 class="text-subtitle-2 font-weight-bold mb-2">
-          Built with
-        </h3>
+        <h3 class="text-subtitle-2 font-weight-bold mb-2">Built with</h3>
         <div class="about-stack">
           <v-chip
             v-for="tool in techStack"
@@ -65,9 +61,7 @@
           View the code
         </v-btn>
         <v-spacer />
-        <v-btn @click="open = false">
-          Close
-        </v-btn>
+        <v-btn @click="open = false"> Close </v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

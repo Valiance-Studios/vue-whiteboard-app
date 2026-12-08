@@ -16,38 +16,72 @@ describe('createBoardRepository', () => {
   });
 
   it('keeps demo boards in this browser', () => {
-    const repository = createBoardRepository({uid: 'demo', kind: 'demo', displayName: 'Grace', email: null, photoURL: null});
+    const repository = createBoardRepository({
+      uid: 'demo',
+      kind: 'demo',
+      displayName: 'Grace',
+      email: null,
+      photoURL: null,
+    });
 
     expect(repository).toBeInstanceOf(LocalStorageBoardRepository);
   });
 
   it('starts a new demo visitor with the sample boards', async () => {
-    const repository = createBoardRepository({uid: 'demo', kind: 'demo', displayName: 'Grace', email: null, photoURL: null});
+    const repository = createBoardRepository({
+      uid: 'demo',
+      kind: 'demo',
+      displayName: 'Grace',
+      email: null,
+      photoURL: null,
+    });
 
     expect((await repository.list()).map((board) => board.title)).toEqual(SAMPLE_BOARDS.map((board) => board.title));
   });
 
-  it('keeps Google accounts\' boards in Firestore', () => {
-    const repository = createBoardRepository({uid: 'u1', kind: 'google', displayName: 'Ada', email: 'ada@example.com', photoURL: null});
+  it("keeps Google accounts' boards in Firestore", () => {
+    const repository = createBoardRepository({
+      uid: 'u1',
+      kind: 'google',
+      displayName: 'Ada',
+      email: 'ada@example.com',
+      photoURL: null,
+    });
 
     expect(repository).toBeInstanceOf(FirestoreBoardRepository);
   });
 
   it('keeps strokes beside the boards: in this browser for demo mode, in Firestore otherwise', () => {
-    expect(createSketchRepository({uid: 'demo', kind: 'demo', displayName: 'Grace', email: null, photoURL: null})).toBeInstanceOf(LocalStorageSketchRepository);
-    expect(createSketchRepository({uid: 'u1', kind: 'google', displayName: 'Ada', email: 'ada@example.com', photoURL: null})).toBeInstanceOf(FirestoreSketchRepository);
+    expect(
+      createSketchRepository({uid: 'demo', kind: 'demo', displayName: 'Grace', email: null, photoURL: null}),
+    ).toBeInstanceOf(LocalStorageSketchRepository);
+    expect(
+      createSketchRepository({uid: 'u1', kind: 'google', displayName: 'Ada', email: 'ada@example.com', photoURL: null}),
+    ).toBeInstanceOf(FirestoreSketchRepository);
   });
 });
 
 describe('createUserSettingsRepository', () => {
-  it('keeps Google accounts\' settings in Firestore', () => {
-    const repository = createUserSettingsRepository({uid: 'u1', kind: 'google', displayName: 'Ada', email: 'ada@example.com', photoURL: null});
+  it("keeps Google accounts' settings in Firestore", () => {
+    const repository = createUserSettingsRepository({
+      uid: 'u1',
+      kind: 'google',
+      displayName: 'Ada',
+      email: 'ada@example.com',
+      photoURL: null,
+    });
 
     expect(repository).toBeInstanceOf(FirestoreUserSettingsRepository);
   });
 
   it('keeps demo settings in this browser', () => {
-    const repository = createUserSettingsRepository({uid: 'demo', kind: 'demo', displayName: 'Grace', email: null, photoURL: null});
+    const repository = createUserSettingsRepository({
+      uid: 'demo',
+      kind: 'demo',
+      displayName: 'Grace',
+      email: null,
+      photoURL: null,
+    });
 
     expect(repository).toBeInstanceOf(LocalStorageUserSettingsRepository);
   });

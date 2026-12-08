@@ -56,7 +56,10 @@ describe('FirestoreUserSettingsRepository', () => {
 
   it('ignores invalid stored values', async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
-      await setDoc(doc(context.firestore() as unknown as Firestore, 'userSettings', OWNER), {themeChoice: 'sepia', customMarkerColor: 'pink'});
+      await setDoc(doc(context.firestore() as unknown as Firestore, 'userSettings', OWNER), {
+        themeChoice: 'sepia',
+        customMarkerColor: 'pink',
+      });
     });
 
     await expect(repository().load()).resolves.toEqual({});

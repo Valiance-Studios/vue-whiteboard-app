@@ -14,7 +14,9 @@ function isDemoProfile(value: unknown): value is DemoProfile {
 
   const profile = value as Record<string, unknown>;
 
-  return typeof profile.displayName === 'string' && profile.displayName.trim() !== '' && typeof profile.active === 'boolean';
+  return (
+    typeof profile.displayName === 'string' && profile.displayName.trim() !== '' && typeof profile.active === 'boolean'
+  );
 }
 
 /** Keeps the demo profile in web storage. */

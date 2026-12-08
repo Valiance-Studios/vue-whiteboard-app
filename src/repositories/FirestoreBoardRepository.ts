@@ -3,7 +3,19 @@ import type {BoardRepository} from './BoardRepository';
 import type {DocumentSnapshot, FieldValue, Firestore, Timestamp} from 'firebase/firestore';
 
 import {FirebaseError} from 'firebase/app';
-import {addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch} from 'firebase/firestore';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
 import {decodeInks, encodeInks} from '@/utils/inks';
 import {toSearchable} from '@/utils/search';
 import {BOARDS_COLLECTION, STROKES_COLLECTION} from './firestorePaths';
@@ -68,7 +80,9 @@ export class FirestoreBoardRepository implements BoardRepository {
 
   async list(): Promise<Board[]> {
     // The owner filter is required by the security rules; unfiltered queries are rejected.
-    const snapshot = await getDocs(query(collection(this.db, BOARDS_COLLECTION), where('createdAt.uid', '==', this.uid)));
+    const snapshot = await getDocs(
+      query(collection(this.db, BOARDS_COLLECTION), where('createdAt.uid', '==', this.uid)),
+    );
 
     return snapshot.docs.map(toBoard);
   }
@@ -126,7 +140,9 @@ export class FirestoreBoardRepository implements BoardRepository {
 
   /** Deletes the board's strokes, then the board, so no strokes are left behind under a missing board. */
   async delete(id: string): Promise<void> {
-    const strokes = await getDocs(query(collection(this.db, BOARDS_COLLECTION, id, STROKES_COLLECTION), where('ownerUid', '==', this.uid)));
+    const strokes = await getDocs(
+      query(collection(this.db, BOARDS_COLLECTION, id, STROKES_COLLECTION), where('ownerUid', '==', this.uid)),
+    );
 
     // A batch holds at most 500 writes.
     for (let start = 0; start < strokes.docs.length; start += 500) {

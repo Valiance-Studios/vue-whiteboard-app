@@ -46,7 +46,11 @@ export function decodePoints(encoded: string): StrokePoint[] {
   return points;
 }
 
-function distanceToSegment([px, py]: readonly number[], [ax, ay]: readonly number[], [bx, by]: readonly number[]): number {
+function distanceToSegment(
+  [px, py]: readonly number[],
+  [ax, ay]: readonly number[],
+  [bx, by]: readonly number[],
+): number {
   const dx = bx - ax;
   const dy = by - ay;
   const lengthSquared = dx * dx + dy * dy;
@@ -94,7 +98,11 @@ function pointSignificance(points: readonly StrokePoint[]): number[] {
   return significance;
 }
 
-function keepSignificant(points: readonly StrokePoint[], significance: readonly number[], tolerance: number): StrokePoint[] {
+function keepSignificant(
+  points: readonly StrokePoint[],
+  significance: readonly number[],
+  tolerance: number,
+): StrokePoint[] {
   return points.filter((_, i) => significance[i] > tolerance);
 }
 

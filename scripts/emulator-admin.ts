@@ -67,7 +67,9 @@ function documentsUrl(path: string): string {
 
 /** The fields of every document in a top-level collection, read as an admin. */
 export async function listDocuments(collectionId: string): Promise<DocumentFields[]> {
-  const body = await request(documentsUrl(collectionId), {headers: ADMIN_HEADERS}, `list ${collectionId}`) as {documents?: Array<{fields?: DocumentFields}>};
+  const body = (await request(documentsUrl(collectionId), {headers: ADMIN_HEADERS}, `list ${collectionId}`)) as {
+    documents?: Array<{fields?: DocumentFields}>;
+  };
 
   return (body.documents ?? []).map((document) => document.fields ?? {});
 }
@@ -85,7 +87,13 @@ export async function allowEmail(email: string): Promise<void> {
  */
 export async function createGoogleAccount(account: EmulatorAccount): Promise<void> {
   // The Auth emulator accepts an unsigned ID token: just the claims, as JSON.
-  const idToken = JSON.stringify({sub: account.email, email: account.email, email_verified: true, name: account.displayName, picture: account.photoUrl});
+  const idToken = JSON.stringify({
+    sub: account.email,
+    email: account.email,
+    email_verified: true,
+    name: account.displayName,
+    picture: account.photoUrl,
+  });
   const url = `http://127.0.0.1:${ports.auth}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=${env.VITE_FIREBASE_API_KEY}`;
   const body = {
     requestUri: 'http://localhost',
@@ -93,5 +101,9 @@ export async function createGoogleAccount(account: EmulatorAccount): Promise<voi
     returnSecureToken: true,
   };
 
-  await request(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}, `create ${account.email}`);
+  await request(
+    url,
+    {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)},
+    `create ${account.email}`,
+  );
 }

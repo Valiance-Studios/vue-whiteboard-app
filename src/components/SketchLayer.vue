@@ -284,7 +284,13 @@ export default defineComponent({
         this.drawing = {
           pointerId: event.pointerId,
           pointerType: event.pointerType,
-          stroke: {id: createId(), ink: this.ink, pen: event.pointerType === 'pen', points: [this.pointOf(event)], drawnAt: Date.now()},
+          stroke: {
+            id: createId(),
+            ink: this.ink,
+            pen: event.pointerType === 'pen',
+            points: [this.pointOf(event)],
+            drawnAt: Date.now(),
+          },
         };
       }
     },
@@ -336,7 +342,11 @@ export default defineComponent({
 
     /** Whether fingers are scrolling the board: two or more down, or any after a pen has been used. */
     isPanning(event: PointerEvent): boolean {
-      return this.touchPan.has(event.pointerId) && (this.penSeen || this.touchPan.fingers > 1) && this.drawing?.pointerId !== event.pointerId;
+      return (
+        this.touchPan.has(event.pointerId) &&
+        (this.penSeen || this.touchPan.fingers > 1) &&
+        this.drawing?.pointerId !== event.pointerId
+      );
     },
 
     cancelDrawing(): void {

@@ -6,7 +6,14 @@ import {clearDemoBoards, LocalStorageBoardRepository} from '@/repositories/Local
 const BOARDS_KEY = 'whiteboard.demo.boards';
 
 const SEED_BOARDS: SeedBoard[] = [
-  {title: 'Welcome', content: 'Hi there', inks: [{ink: 'blue', length: 3}, {ink: 'red', length: 5}]},
+  {
+    title: 'Welcome',
+    content: 'Hi there',
+    inks: [
+      {ink: 'blue', length: 3},
+      {ink: 'red', length: 5},
+    ],
+  },
   {title: 'Plans', content: '', inks: []},
 ];
 
@@ -45,7 +52,10 @@ describe('LocalStorageBoardRepository', () => {
   it('saves writing and its colors, and re-stamps updatedAt', async () => {
     const id = await repository().create({title: 'Notes'});
     const created = await repository().get(id);
-    const inks = [{ink: 'blue' as const, length: 6}, {ink: 'red' as const, length: 5}];
+    const inks = [
+      {ink: 'blue' as const, length: 6},
+      {ink: 'red' as const, length: 5},
+    ];
 
     await repository().update(id, {content: 'Hello world', inks, hasSketches: false});
     const updated = await repository().get(id);
@@ -61,7 +71,11 @@ describe('LocalStorageBoardRepository', () => {
 
     await repository().rename(id, '  New Title  ');
 
-    await expect(repository().get(id)).resolves.toMatchObject({title: 'New Title', titleSearchable: 'new title', content: 'Hi'});
+    await expect(repository().get(id)).resolves.toMatchObject({
+      title: 'New Title',
+      titleSearchable: 'new title',
+      content: 'Hi',
+    });
   });
 
   it('deletes only the given board', async () => {
@@ -101,7 +115,9 @@ describe('LocalStorageBoardRepository', () => {
       throw new DOMException('Quota exceeded', 'QuotaExceededError');
     });
 
-    await expect(repository().update(id, {content: 'x', inks: [], hasSketches: false})).rejects.toThrow('Quota exceeded');
+    await expect(repository().update(id, {content: 'x', inks: [], hasSketches: false})).rejects.toThrow(
+      'Quota exceeded',
+    );
     setItem.mockRestore();
   });
 

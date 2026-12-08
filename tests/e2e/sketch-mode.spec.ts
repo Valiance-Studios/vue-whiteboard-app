@@ -16,7 +16,8 @@ import {
 import {expect, test} from '@playwright/test';
 import {signIn} from './support/auth';
 
-const LONG_LINE = 'A long line of writing that is sure to wrap onto a second line on any board, whatever the width of the window it is shown in';
+const LONG_LINE =
+  'A long line of writing that is sure to wrap onto a second line on any board, whatever the width of the window it is shown in';
 
 interface Layout {
   /** The writing's text size, in CSS pixels. */
@@ -168,8 +169,16 @@ test.describe('sketch mode', () => {
 
     await page.setViewportSize({width: 360, height: 640});
 
-    await expect.poll(() => boardLines(page).first().evaluate((line) => parseFloat(getComputedStyle(line).fontSize))).toBe(15);
-    const scrollsSideways = await page.locator('.whiteboard-sheet__writing').evaluate((writing) => writing.scrollWidth > writing.clientWidth);
+    await expect
+      .poll(() =>
+        boardLines(page)
+          .first()
+          .evaluate((line) => parseFloat(getComputedStyle(line).fontSize)),
+      )
+      .toBe(15);
+    const scrollsSideways = await page
+      .locator('.whiteboard-sheet__writing')
+      .evaluate((writing) => writing.scrollWidth > writing.clientWidth);
     expect(scrollsSideways).toBe(true);
     const pageScrollsSideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(pageScrollsSideways).toBe(false);
@@ -180,8 +189,16 @@ test.describe('sketch mode', () => {
     await writeOnBoard(page, LONG_LINE);
     await page.setViewportSize({width: 360, height: 640});
 
-    await expect.poll(() => boardLines(page).first().evaluate((line) => parseFloat(getComputedStyle(line).fontSize))).toBe(24);
-    const scrollsSideways = await page.locator('.whiteboard-sheet__writing').evaluate((writing) => writing.scrollWidth > writing.clientWidth);
+    await expect
+      .poll(() =>
+        boardLines(page)
+          .first()
+          .evaluate((line) => parseFloat(getComputedStyle(line).fontSize)),
+      )
+      .toBe(24);
+    const scrollsSideways = await page
+      .locator('.whiteboard-sheet__writing')
+      .evaluate((writing) => writing.scrollWidth > writing.clientWidth);
     expect(scrollsSideways).toBe(false);
   });
 
@@ -193,26 +210,31 @@ test.describe('sketch mode', () => {
     // Positions on the part of the board in view, since the writing runs off the bottom.
     const writing = page.locator('.whiteboard-sheet__writing');
     const box = (await writing.boundingBox())!;
-    const at = (x: number, y: number): {x: number; y: number} => ({x: box.x + box.width * x, y: box.y + box.height * y});
+    const at = (x: number, y: number): {x: number; y: number} => ({
+      x: box.x + box.width * x,
+      y: box.y + box.height * y,
+    });
     expect(await writing.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
     const scrollTop = await writing.evaluate((element) => element.scrollTop);
 
     // Real touch and pen input, as an iPad sends it, which Playwright's own API cannot mix.
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) => cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: type === 'touchEnd' ? [] : [{...at(x, y), id: 1}],
-    });
-    const pen = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number) => cdp.send('Input.dispatchMouseEvent', {
-      type,
-      ...at(x, y),
-      pointerType: 'pen',
-      button: type === 'mouseMoved' ? 'none' : 'left',
-      buttons: type === 'mouseReleased' ? 0 : 1,
-      clickCount: 1,
-      force: 0.5,
-    });
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{...at(x, y), id: 1}],
+      });
+    const pen = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number) =>
+      cdp.send('Input.dispatchMouseEvent', {
+        type,
+        ...at(x, y),
+        pointerType: 'pen',
+        button: type === 'mouseMoved' ? 'none' : 'left',
+        buttons: type === 'mouseReleased' ? 0 : 1,
+        clickCount: 1,
+        force: 0.5,
+      });
 
     // The hand touches down first and starts a stroke, then the pen lands and takes over.
     await touch('touchStart', 0.1, 0.8);

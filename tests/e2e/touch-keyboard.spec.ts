@@ -15,9 +15,12 @@ async function closeKeyboard(page: Page): Promise<void> {
 
 /** Checks the keyboard stayed closed, a few frames on, because Tiptap focuses the editor in an animation frame. */
 async function expectKeyboardClosed(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  }));
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      }),
+  );
   await expect(boardText(page)).not.toBeFocused();
 }
 

@@ -7,7 +7,7 @@ import type {DummyRuleMap} from 'vite-plus/lint';
  * script is held to the same rules as a `.ts` file.
  */
 export const scriptRules = {
-  curly: ['error', 'all'],
+  'curly': ['error', 'all'],
   // Destructuring a property out on purpose (`{omitted: _omitted, ...rest}`) is not a mistake.
   'no-unused-vars': ['error', {argsIgnorePattern: '^_', varsIgnorePattern: '^_'}],
   // The rest of typescript-eslint's recommended rules, which are not in Oxlint's correctness category.
