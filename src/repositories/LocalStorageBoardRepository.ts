@@ -90,7 +90,9 @@ export class LocalStorageBoardRepository implements BoardRepository {
   }
 
   private seed(): StoredBoard[] {
-    const boards = this.seedBoards.map((board) => this.toStoredBoard(board));
+    // One stamp for all of them, so they tie on their dates and the collection orders them by title.
+    const stamp = this.stamp();
+    const boards = this.seedBoards.map((board) => this.toStoredBoard(board, stamp));
 
     if (boards.length > 0) {
       this.write(boards);
@@ -99,9 +101,8 @@ export class LocalStorageBoardRepository implements BoardRepository {
     return boards;
   }
 
-  private toStoredBoard(board: SeedBoard): StoredBoard {
+  private toStoredBoard(board: SeedBoard, stamp: StoredAuditStamp = this.stamp()): StoredBoard {
     const title = toTitle(board.title);
-    const stamp = this.stamp();
 
     return {
       id: createId(),
