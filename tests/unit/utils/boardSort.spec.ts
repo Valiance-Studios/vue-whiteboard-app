@@ -10,6 +10,7 @@ function makeBoard(id: string, title: string, createdAt: string, updatedAt: stri
     titleSearchable: title.toLowerCase(),
     content: '',
     inks: [],
+    hasSketches: false,
     createdAt: {uid: 'u1', time: new Date(createdAt)},
     updatedAt: {uid: 'u1', time: new Date(updatedAt)},
   };

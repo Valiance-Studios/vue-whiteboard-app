@@ -12,3 +12,13 @@ export const BOARD_MIN_SAVE_INTERVAL_MS = 500;
  * Keep in sync with `isValidInks` in `firestore.rules`.
  */
 export const BOARD_INKS_MAX_LENGTH = 20_000;
+
+/**
+ * The width of a sketched board's writing column in sketch units, the units strokes are stored in. The column
+ * is 40em wide, so 24 units make 1em whatever the text size, and text wraps at the same places on every screen,
+ * keeping sketches on the words they mark. Keep in sync with `$sketch-column-em` in `WhiteboardSheet.vue`.
+ */
+export const BOARD_SURFACE_WIDTH = 960;
+
+/** The longest encoded stroke (see `encodePoints`). Keep in sync with `isValidStroke` in `firestore.rules`. */
+export const STROKE_POINTS_MAX_LENGTH = 20_000;

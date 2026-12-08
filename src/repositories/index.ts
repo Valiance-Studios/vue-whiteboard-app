@@ -1,15 +1,19 @@
 import type {BoardRepository} from './BoardRepository';
+import type {SketchRepository} from './SketchRepository';
 import type {UserSettingsRepository} from './UserSettingsRepository';
 import type {SessionUser} from '@/types/session';
 
 import {db} from '@/firebase';
 import {SAMPLE_BOARDS} from '@/demo/sampleBoards';
 import {FirestoreBoardRepository} from './FirestoreBoardRepository';
+import {FirestoreSketchRepository} from './FirestoreSketchRepository';
 import {FirestoreUserSettingsRepository} from './FirestoreUserSettingsRepository';
 import {LocalStorageBoardRepository} from './LocalStorageBoardRepository';
+import {LocalStorageSketchRepository} from './LocalStorageSketchRepository';
 import {LocalStorageUserSettingsRepository} from './LocalStorageUserSettingsRepository';
 
 export type {BoardRepository} from './BoardRepository';
+export type {SketchRepository} from './SketchRepository';
 export type {UserSettingsRepository} from './UserSettingsRepository';
 
 /**
@@ -24,6 +28,13 @@ export function createBoardRepository(user: SessionUser): BoardRepository {
   return user.kind === 'demo'
     ? new LocalStorageBoardRepository(localStorage, user.uid, SAMPLE_BOARDS)
     : new FirestoreBoardRepository(db, user.uid);
+}
+
+/** Selects where a session's strokes are kept, alongside its boards. Built per use, like `createBoardRepository`. */
+export function createSketchRepository(user: SessionUser): SketchRepository {
+  return user.kind === 'demo'
+    ? new LocalStorageSketchRepository(localStorage)
+    : new FirestoreSketchRepository(db, user.uid);
 }
 
 /** Selects the settings storage: Firestore for Google accounts, this browser for demo mode and for no session at all. */
