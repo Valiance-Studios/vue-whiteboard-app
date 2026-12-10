@@ -125,9 +125,9 @@ function isTextField(target: EventTarget | null): boolean {
  * read when the sheet is created; give the sheet a new `key` to show a different board. Changes are reported
  * for the parent to save: `change` for the writing, `sketch` for strokes added and removed.
  *
- * A board without strokes reflows its writing to the board's width. Once it has strokes, or while sketching,
- * the writing is laid out in a column `40em` wide whose text size follows the board's width, so it wraps at
- * the same places on every screen and the strokes stay on the words they mark.
+ * The text size follows the board's width. A board without strokes reflows its writing to that width, at 24px or
+ * more. Once it has strokes, or while sketching, the writing is laid out in a column `40em` wide, so it wraps at the same
+ * places on every screen and the strokes stay on the words they mark.
  */
 export default defineComponent({
   name: 'WhiteboardSheet',
@@ -487,7 +487,7 @@ $sketch-units-per-em: 24;
     // Wider on the right, so the first line stops short of the full-screen button.
     padding: 16px 56px 28px 28px;
     overflow-y: auto;
-    // The sketched layout's text size follows this width.
+    // The text size follows this width.
     container-type: inline-size;
 
     // A sketched board's column can be wider than the frame on a phone: it scrolls both ways, in any
@@ -507,15 +507,18 @@ $sketch-units-per-em: 24;
     flex-direction: column;
   }
 
-  // Positioned so the sketch layer covers it exactly.
+  // Positioned so the sketch layer covers it exactly. The text size scales with the board, 1/40 of its width
+  // whether or not it is sketched, so on a wide board switching to the sketched layout keeps its size and nearly
+  // all of its line breaks. Writing that reflows stops shrinking at 24px. 2.49cqi is just under 1/40 of the width,
+  // so rounding cannot add a scrollbar.
   &__surface {
     position: relative;
+    font-size: max(1.5rem, 2.49cqi);
   }
 
-  // The text size scales with the board, so the column fills its width on any screen, and stops shrinking at
-  // 15px (or the user's larger text setting) on phones, where the column then scrolls sideways. Everything inside
-  // is in em, so the lines hold the same words at any size. 2.49cqi is just under 1/40 of the width, so rounding
-  // cannot add a scrollbar.
+  // A column 40em wide, filling the board. Everything inside is in em, so the lines hold the same words at any
+  // size. Its text shrinks below 24px to keep the column on the board, stopping at 15px (or the user's larger text
+  // setting) on phones, where the column then scrolls sideways.
   &__writing--sketched &__surface {
     width: #{$sketch-column-em}em;
     // Tall enough for the lowest stroke, which may be below the writing.
@@ -526,8 +529,9 @@ $sketch-units-per-em: 24;
   :deep(.ProseMirror) {
     flex: 1 0 auto;
     font-family: board.$marker-font;
-    font-size: 1.5rem;
-    line-height: 2.5rem;
+    // The surface's size. 24px text on 40px lines at a sketched column's full 960 units.
+    font-size: 1em;
+    line-height: calc(40 / 24);
     // Until the marker font loads, the fallback takes up about the same room.
     font-size-adjust: from-font;
     color: var(--marker-color);
@@ -551,12 +555,6 @@ $sketch-units-per-em: 24;
       opacity: 0.35;
       pointer-events: none;
     }
-  }
-
-  // 24px text on 40px lines at the column's full 960 units.
-  &__writing--sketched :deep(.ProseMirror) {
-    font-size: 1em;
-    line-height: calc(40 / 24);
   }
 }
 </style>
