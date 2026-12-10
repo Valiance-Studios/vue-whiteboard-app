@@ -570,12 +570,12 @@ sequenceDiagram
 
 A **Text / Sketch** switch on the marker tray. In sketch mode the writing is locked (`setEditable(false)`), the tray adds **Pen**, **Eraser**, **Undo** and **Redo**, and the markers color new strokes rather than the writing. Outside sketch mode, strokes stay visible but pointers go through to the writing. `SketchLayer` is an SVG over the writing that draws the strokes and takes the pointer while sketching. `WhiteboardSheet` owns the strokes and their undo history (`SketchHistory`), and `BoardView` saves them.
 
-**Layout**: strokes have fixed positions, but writing reflows with the board's width, so a circle drawn around a word would miss it on another screen. A board with no strokes reflows as always. Once it has strokes, or while in sketch mode, the writing is laid out in a column a fixed number of characters wide, and everything in it is measured in `em`:
+**Layout**: strokes have fixed positions, but writing reflows with the board's width, so a circle drawn around a word would miss it on another screen. Every board's text size follows the board's width (below), so on a wide board a board with no strokes reflows at the same size a sketched one is shown at; without strokes it never goes below 24px (`max(1.5rem, 2.49cqi)`). Once it has strokes, or while in sketch mode, the writing is laid out in a column a fixed number of characters wide, and everything in it is measured in `em`:
 
 ```mermaid
 flowchart TD
-    frame["Writing area (container-type: inline-size)<br/>its width sets the text size"]
-    size["Text size: clamp(0.9375rem, 2.49cqi, 1.75rem)<br/>follows the board's width, capped on large screens,<br/>at least 15px (or the user's larger text setting) on phones"]
+    frame["Writing area (container-type: inline-size)<br/>its width sets the text size<br/>(at least 24px on a board without strokes)"]
+    size["Text size: max(0.9375rem, 2.49cqi)<br/>follows the board's width, so the column fills it,<br/>at least 15px (or the user's larger text setting) on phones"]
     column["Writing column, 40em wide<br/>24px text on 40px lines at full size"]
     svg["SketchLayer, over the column<br/>strokes in sketch units, 960 across (24 per em),<br/>scaled to the column's width"]
     wraps["Every line holds the same words on every screen,<br/>and strokes stay on the words they mark"]
@@ -591,7 +591,7 @@ flowchart TD
 - **One font everywhere**: the bundled Caveat Brush. System marker fonts differ by OS (Marker Felt on macOS, Segoe Print on Windows), which would wrap the same text differently. `font-size-adjust: from-font` keeps a fallback close in size while the font loads, and strokes stay hidden until it has loaded (`document.fonts.load`), so they never show over writing that will rewrap.
 - **Phones**: at the 15px floor the column is about 600px wide, so a phone upright shows a little over half a line and scrolls sideways; on its side, most of a line. Browser zoom and OS text size enlarge the text and widen the column without changing where lines wrap.
 - **Why not scale with a transform**: an earlier version (PR #17) laid the column out at 960 px and scaled it with a CSS transform. That shrank phone text to about 8px, and needed `ResizeObserver`s to keep the scale and height in step.
-- **Turning sketching on** switches a board to this layout before the first stroke, so strokes are always drawn on the layout they will be shown on. Undoing every stroke and going back to text reflows the board again.
+- **Turning sketching on** switches a board to this layout before the first stroke, so strokes are always drawn on the layout they will be shown on. On a board about 1050px wide or more the text keeps its size, so the lines barely move; on narrower ones it shrinks from 24px to fit the column. Undoing every stroke and going back to text reflows the board again.
 
 **Input**: Pointer Events, so mouse, finger and pen share one code path; coalesced events fill in fast movement.
 

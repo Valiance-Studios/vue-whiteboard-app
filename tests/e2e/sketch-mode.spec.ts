@@ -184,7 +184,24 @@ test.describe('sketch mode', () => {
     expect(pageScrollsSideways).toBe(false);
   });
 
-  test('lets a board without sketches reflow as before', async ({page}) => {
+  test('keeps the text size when a wide board switches to sketch mode', async ({page}) => {
+    // Wide enough that the board's width, not the 24px minimum, sets the text size.
+    await page.setViewportSize({width: 1400, height: 900});
+    await createBoard(page, 'Same Size');
+    await writeOnBoard(page, LONG_LINE);
+    const textSize = (): Promise<number> =>
+      boardLines(page)
+        .first()
+        .evaluate((line) => parseFloat(getComputedStyle(line).fontSize));
+    const inText = await textSize();
+    expect(inText).toBeGreaterThan(24);
+
+    await setBoardMode(page, 'Sketch');
+
+    expect(await textSize()).toBeCloseTo(inText, 1);
+  });
+
+  test('lets a board without sketches reflow on a phone at 24px, without scrolling sideways', async ({page}) => {
     await createBoard(page, 'Plain Writing');
     await writeOnBoard(page, LONG_LINE);
     await page.setViewportSize({width: 360, height: 640});
