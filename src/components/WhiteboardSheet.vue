@@ -512,14 +512,15 @@ $sketch-units-per-em: 24;
     position: relative;
   }
 
-  // The text size scales with the board, gently on large screens, and stops shrinking at 15px (or the user's
-  // larger text setting) on phones, where the column then scrolls sideways. Everything inside is in em, so the
-  // lines hold the same words at any size. 2.49cqi is just under 1/40 of the width, so rounding cannot add a scrollbar.
+  // The text size scales with the board, so the column fills its width on any screen, and stops shrinking at
+  // 15px (or the user's larger text setting) on phones, where the column then scrolls sideways. Everything inside
+  // is in em, so the lines hold the same words at any size. 2.49cqi is just under 1/40 of the width, so rounding
+  // cannot add a scrollbar.
   &__writing--sketched &__surface {
     width: #{$sketch-column-em}em;
     // Tall enough for the lowest stroke, which may be below the writing.
     min-height: calc(var(--sketch-bottom) * 1em / #{$sketch-units-per-em});
-    font-size: clamp(0.9375rem, 2.49cqi, 1.75rem);
+    font-size: max(0.9375rem, 2.49cqi);
   }
 
   :deep(.ProseMirror) {

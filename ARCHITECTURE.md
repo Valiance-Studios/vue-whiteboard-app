@@ -575,7 +575,7 @@ A **Text / Sketch** switch on the marker tray. In sketch mode the writing is loc
 ```mermaid
 flowchart TD
     frame["Writing area (container-type: inline-size)<br/>its width sets the text size"]
-    size["Text size: clamp(0.9375rem, 2.49cqi, 1.75rem)<br/>follows the board's width, capped on large screens,<br/>at least 15px (or the user's larger text setting) on phones"]
+    size["Text size: max(0.9375rem, 2.49cqi)<br/>follows the board's width, so the column fills it,<br/>at least 15px (or the user's larger text setting) on phones"]
     column["Writing column, 40em wide<br/>24px text on 40px lines at full size"]
     svg["SketchLayer, over the column<br/>strokes in sketch units, 960 across (24 per em),<br/>scaled to the column's width"]
     wraps["Every line holds the same words on every screen,<br/>and strokes stay on the words they mark"]
