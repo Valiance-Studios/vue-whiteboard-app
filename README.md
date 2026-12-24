@@ -30,11 +30,11 @@ A whiteboard app for jotting down notes in colored markers, with each user's boa
 - Vuetify, Vue Router and Pinia
 - Tiptap, for the board's editor
 - Firebase: Authentication, Cloud Firestore, App Check and Hosting
-- Vite+ (Vite, Vitest, Oxlint and Oxfmt), Playwright, and ESLint for Vue templates
+- Vite+ (Vite, Vitest, Oxlint and Oxfmt), Playwright, and ESLint for Vue components
 
 ## Running Locally
 
-Requires [nvm](https://github.com/nvm-sh/nvm) and Java 21 or later (for the Firestore emulator).
+Requires [nvm](https://github.com/nvm-sh/nvm) and Java 25 or later (for the Firestore emulator).
 
 ```sh
 nvm install
@@ -47,8 +47,6 @@ npm run dev         # in another: serves the app at http://localhost:5173
 ```
 
 The app runs against the Firebase Local Emulator Suite, so no real Firebase project is needed. Sign in as the seeded Dev User, or use demo mode.
-
-To run locally against the hosted Firebase project instead, use `npm run dev:staging` (config in `.env.staging`). It needs an App Check debug token in a gitignored `.env.staging.local`; see "Debug Token" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#debug-token).
 
 | Command | What it does |
 | --- | --- |

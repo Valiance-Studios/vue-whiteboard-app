@@ -19,7 +19,7 @@ Always apply these principles:
 
 When working on a web application:
 
-* Prefer Vue 3 (Unless a newer version is availabe, then ask about using the newer version first). Additionally, see the section "Vue Development Preferences".
+* Prefer Vue 3 (Unless a newer version is available, then ask about using the newer version first). Additionally, see the section "Vue Development Preferences".
 * Use TypeScript throughout the project, both on the client and server side.
 * Create types and interfaces, inheritance, and abstractions where logical to promote static typing. Avoid `any` being a type where possible.
 
@@ -50,7 +50,7 @@ For example:
 </script>
 
 <style lang="scss" scoped>
-</style
+</style>
 ```
 
 ## Modern Web Guidance

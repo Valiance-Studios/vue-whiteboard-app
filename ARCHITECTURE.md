@@ -2,15 +2,7 @@
 
 How the app is put together, and the main handoff document between sessions. Current status and what comes next are under [Project Status](#project-status).
 
-## Documentation Map
-
-| Document | Read it for |
-| --- | --- |
-| [README.md](README.md) | The public introduction for visitors: demo link, features, highlights, quick start. |
-| **ARCHITECTURE.md** (this file) | How the system is designed, with diagrams: layers, sessions, data, security, saving, demo mode, delivery, status. |
-| [docs/UI.md](docs/UI.md) | What each page does and how it looks: views, app bar, responsive behavior, theming. |
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Machine setup, running locally, env files, tests, linting, known quirks. |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Releasing through CI, deploying by hand, code scanning, and App Check console setup and debug tokens. |
+Related documents: [README.md](README.md) introduces the project, [docs/UI.md](docs/UI.md) covers what each page does and how it looks, [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers setup, testing and known quirks, and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers releases and App Check operations.
 
 ## System Overview
 
@@ -105,6 +97,7 @@ flowchart TD
 
     main --> app
     main --> router
+    app --> components
     app --> authStore
     app --> boardsStore
     app --> settingsStore
@@ -502,9 +495,7 @@ App Check (reCAPTCHA Enterprise) attests that requests come from this web app, a
 - **Client** (`activateAppCheck` in `src/firebase/appCheck.ts`, called from `src/firebase/index.ts`): `initializeAppCheck` with `ReCaptchaEnterpriseProvider` and token auto-refresh, before Auth and Firestore are created. It is skipped against the emulators (which do not check App Check) and when no site key is set, so `npm run dev`, the emulator tests and the E2E tests are unaffected.
 - **Site key**: `VITE_APPCHECK_SITE_KEY` in `.env.staging` (site keys are public). `scripts/check-firebase-config.ts` fails a deploy without it, because with enforcement on, a build without App Check is locked out.
 
-- **Enforcement** is a per-service switch for the whole project, not per app, so a new app in `vs-valiance-studios-dev` must send valid tokens from its first deploy, with no monitoring period (see [Console Setup](docs/DEPLOYMENT.md#console-setup)).
-
-Console setup and debug tokens are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#app-check-setup).
+Console setup, how enforcement works in the shared project, and debug tokens are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#app-check-setup).
 
 ## Board Editing and Saving
 
@@ -736,62 +727,26 @@ CodeQL also scans pull requests and `main` through GitHub's default setup, outsi
 
 ## Project Status
 
-Last updated 2026-12-08.
+Last updated 2026-12-23.
 
 **Next**
 
-- Serve security headers from Firebase Hosting: issue #45.
+- Serve security headers from Firebase Hosting (#45).
 
 **Later**
 
-- From the Modern Web Guidance skill: announce board sorting to screen readers (#42), follow the OS text-size setting (#43) and make the app installable (#44).
+- Save queued stroke changes in batched writes (#57).
+- From the Modern Web Guidance skill: announce board sorting to screen readers and animate the reorder (#42), follow the OS text-size setting (#43) and make the app installable (#44).
 - Sketch mode follow-ups, if wanted: a sketch preview on collection cards, erasing parts of strokes, one undo for text and sketches together.
-- A production Firebase project, if wanted: another alias in `.firebaserc`, filling in `.env.production`, and `production`-mode deploy scripts (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+- If users come to have very many or very large boards: listing downloads every board's full content, so move `content` to a separate document, then add pagination and a search service.
+- A production Firebase project, if wanted (see [Adding Production](docs/DEPLOYMENT.md#adding-production)).
 
 **Done**
 
-*Boards*
+Everything described in this document and in [docs/UI.md](docs/UI.md) is built, released to the dev project and in use. Milestones and state that the code does not show:
 
-- Opening a board from its card morphs the card's preview into the board with a view transition, and back again, focusing the card on return; skipped with reduced motion. Tried on desktop, iPad and a phone (2026-12-08).
-- Sketch mode: a Text/Sketch switch on the tray, with pen, eraser, undo and redo; mouse, finger and pen input with pen pressure and palm rejection; strokes saved one document each in a `strokes` subcollection (or `localStorage` in demo mode); a sketch icon on collection cards. Sketched boards lay their writing out in an em-based column that wraps identically on every screen. The marker font is bundled (Caveat Brush).
-
-- Board data layer (`BoardRepository`) and the boards store.
-- Board Collection View: in-memory substring search, board grid, create dialog, empty and error states, whiteboard-style cards and a board count. Boards are listed most recently updated first by default, and a sort button beside the search sorts them by title, created date or last updated, in either order (kept until the page reloads).
-- Single Board View: loading by id with loading, not-found and error states; dry-erase styled sheet, debounced auto-save, save status, and a flush when leaving the board.
-- Marker tray and multi-color writing (a Tiptap editor), with colors stored as `inks` runs and shown in the collection previews.
-- An RGB marker, first on the tray: a second click opens a panel with a spectrum and RGB and hex fields. Its color is saved per user.
-- Renaming and deleting boards, from the board cards and from the board page.
-- A full-screen button on the board, showing only the board and marker tray.
-- On tablets and desktops, the board's title and delete button centered in the app bar, giving the board the rest of the window.
-- The board and marker tray stay fixed on screen and the writing scrolls inside the board.
-- A one-row marker tray on phones and tablets, scrolling sideways with full-size markers, and a one-row board header on phones.
-
-*Sessions and access*
-
-- Google sign-in with a route guard and post-login redirect; dismissing the popup is not treated as an error.
-- Owner-only Firestore security rules with tests.
-- Firestore safeguards: an email allowlist for all board access (with a "no access" message on the login page), a board content size cap, and a minimum gap between writes to one board. Denied sign-ins are recorded in `accessRequests`.
-- App Check (reCAPTCHA Enterprise) in the client; the key is registered on the dev project and App Check is enforced for Cloud Firestore and Authentication there (2026-11-02).
-- Demo Mode: a name-only session from the login page, with boards kept in `localStorage`; returning visitors go straight in. `LocalStorageBoardRepository` rejects blank titles, matching the Firestore rules.
-- A `/demo` link that goes straight into demo mode (as "Guest" on a first visit), and three sample boards for new demo visitors.
-
-*App shell*
-
-- A custom Vuetify theme, with light and dark themes and a toggle in the app bar; follows the system setting until one is picked.
-- A `userSettings` collection holding a signed-in user's theme and RGB marker color; demo visitors keep them in `localStorage`.
-- The marker icon as the tab icon, with PNG fallbacks.
-- The app bar avatar shows the Google profile photo (it had always fallen back to the initial, because `v-avatar` ignores `image` when given a slot).
-- An About dialog in the app bar, on every page, linking to the public repository.
-
-*Tooling and operations*
-
-- The Vite+ toolchain: Oxfmt formats, Oxlint lints, `vp test` runs the unit tests, and ESLint covers Vue components only, holding their scripts to the same rules as `.ts` files (`lint-rules.ts`).
-- GitHub Actions: checks on every pull request, and a release to the dev project on every push to `main`, signing in through Workload Identity Federation as `sa-wb-github-deploy-dev` (first release 2026-12-08). CodeQL scans through GitHub's default setup.
-- Scaffolding, tooling (Vite+ with Oxfmt, Oxlint and Vitest; ESLint for Vue components; Playwright), and Firebase emulator setup. The E2E tests start their own dev server (port 5174, `development` mode) and never reuse a running one, so they cannot reach the real project through `npm run dev:staging`. `npm run emulators` seeds an allowlisted Dev User with a placeholder photo; E2E tests cover the avatar's photo and initial.
-- `npm run emulators:stop` clears emulator ports left in use, finding emulators by command line rather than unreliable port listings. `npm run emulators` stops cleanly when the terminal running it closes (SIGHUP).
-- Firebase Hosting deployment to the dev project, with the app pointed at the named `vue-whiteboard-app` database. The dev project is deployed and in use (`npm run deploy` after merging), with the allowlist in place.
-- Env files follow one file per Vite mode: `.env.staging` (committed) replaces `.env.production.local`, deploys build with `--mode staging`, and `npm run dev:staging` runs locally against the dev project using an App Check debug token from `.env.staging.local`. The deploy check refuses a debug token.
+- App Check enforced for Cloud Firestore and Authentication on the dev project (2026-11-02).
+- First release through GitHub Actions (2026-12-08); every push to `main` that passes CI has deployed since.
+- The board transition tried on desktop, iPad and a phone (2026-12-08).
 - A budget alert on the project's billing account: $75, alerting at 50%, 90% and 100%. Alerts only: it does not cap spending.
-- `npm audit` at 0, with `overrides` for three nested dependencies (see "Known Quirks" in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#known-quirks)).
-- The repository is public, with a `README.md` for visitors (live demo link, screenshot, features, highlights, local setup).
-- Mermaid diagrams throughout this document, with detail on the UI, development and deployment moved to `docs/`.
+- `npm audit` at 0 (2026-12-23), with `overrides` for four nested dependencies (see [Dependencies](docs/DEVELOPMENT.md#dependencies)).
