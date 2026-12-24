@@ -82,7 +82,7 @@ export default defineComponent({
         'Boards are protected by Firestore security rules.',
         'Google sign-in is limited to an allowlist, with denied requests recorded for the owner to review.',
         'Storage chosen per session: Firestore for Google accounts, this browser for demo mode.',
-        'Unit, security rules and end-to-end tests run against Firebase emulators.',
+        'Unit tests, plus security rules and end-to-end tests that run against Firebase emulators.',
       ],
       techStack: ['Vue 3', 'TypeScript', 'Vuetify', 'Pinia', 'Tiptap', 'Firebase', 'Vitest', 'Playwright'],
     };
